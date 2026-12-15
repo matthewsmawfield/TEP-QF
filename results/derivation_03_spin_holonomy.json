@@ -1,16 +1,51 @@
 {
   "derivation": "03_spin_holonomy",
   "title": "Spin-1/2 as Temporal-Orientation Holonomy",
-  "method": "Geometric holonomy of orientation bundle",
-  "key_result": "Spin up/down = +/- winding of orientation phase relative to local shear",
-  "epistemic_status": "Proposed geometric structure beyond the scalar sector; abelian support in this paper, non-abelian completion in TEP-SPIN (Paper 24)",
+  "method": "Exact line integral of unit-winding orientation connection vartheta_theta = n/r lifted to SU(2) spinor double cover (weight hbar/2)",
+  "key_result": "Single 2*pi loop gives Delta Theta = +/-2*pi and spinor phase Delta S/hbar = +/-pi (U = -I_2, sign flip); 4*pi double loop restores U = +I_2",
+  "epistemic_status": "Proposed geometric structure beyond the scalar sector; exact U(1)/SU(2) double-cover holonomy verified here, non-abelian multi-defect completion in TEP-SPIN (Paper 24)",
+  "checks": {
+    "conformal_stokes_null_verified": true,
+    "su2_algebra_and_casimir_verified": true,
+    "single_circuit_2pi_sign_flip_verified": true,
+    "double_circuit_4pi_return_verified": true,
+    "numerical_contour_quadrature_verified": true,
+    "all_passed": true
+  },
+  "spinor_checks": {
+    "n=+1": {
+      "Delta_Theta_2pi_rad": 6.283185307179586,
+      "Delta_S_over_hbar_2pi_rad": 3.141592653589793,
+      "exp_i_DeltaS_2pi": -1,
+      "U_2pi_equals_minus_I2": true,
+      "Delta_Theta_4pi_rad": 12.566370614359172,
+      "Delta_S_over_hbar_4pi_rad": 6.283185307179586,
+      "exp_i_DeltaS_4pi": 1,
+      "U_4pi_equals_plus_I2": true
+    },
+    "n=-1": {
+      "Delta_Theta_2pi_rad": -6.283185307179586,
+      "Delta_S_over_hbar_2pi_rad": -3.141592653589793,
+      "exp_i_DeltaS_2pi": -1,
+      "U_2pi_equals_minus_I2": true,
+      "Delta_Theta_4pi_rad": -12.566370614359172,
+      "Delta_S_over_hbar_4pi_rad": -6.283185307179586,
+      "exp_i_DeltaS_4pi": 1,
+      "U_4pi_equals_plus_I2": true
+    }
+  },
   "numerical_demo": {
     "loop_radius": 1.0,
     "winding_number": 1,
-    "azimuthal_orientation_connection": 2.0,
-    "total_phase_rad": 12.566370614359172,
-    "phase_over_4pi": 1.0
+    "vartheta_theta_formula": "n / r",
+    "Delta_Theta_2pi_rad": 6.283185307179586,
+    "Delta_S_over_hbar_2pi_rad": 3.141592653589793,
+    "exp_i_DeltaS_2pi_real": -1.0,
+    "Delta_Theta_4pi_rad": 12.566370614359172,
+    "Delta_S_over_hbar_4pi_rad": 6.283185307179586,
+    "exp_i_DeltaS_4pi_real": 1.0
   },
+  "status": "PASSED",
   "output_files": {
     "latex": "/Users/matthewsmawfield/www/Temporal Equivalence Principle/TEP-QF/results/derivation_03_spin_holonomy.tex",
     "json": "/Users/matthewsmawfield/www/Temporal Equivalence Principle/TEP-QF/results/derivation_03_spin_holonomy.json"

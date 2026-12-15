@@ -1,184 +1,264 @@
 #!/usr/bin/env python3
 """
-TEP-QF Derivation 02: Dirac Operator as Local Tetrad Representation
-=====================================================================
-Symbolic proof that the standard Dirac operator is recovered as the
-local Clifford/tetrad representation in the isochronous (screened) limit.
-
-Metric signature adopted explicitly throughout: (+, -, -, -)
+TEP-QF Derivation 02: Conformal Dirac Operator & Screened Flat-Space Limit
+==========================================================================
+First-principles SymPy symbolic derivation for g_tilde_{mu nu} = A^2(t,x,y,z) eta_{mu nu}
+[signature (+, -, -, -)]:
+  1. Explicit 4x4 chiral Dirac matrices and Clifford algebra closure {gamma^a, gamma^b} = 2 eta^{ab} I_4
+     and curved Clifford closure {gamma_tilde^mu, gamma_tilde^nu} = 2 g_tilde^{mu nu} I_4.
+  2. Exact conformal Christoffel symbols Gamma_tilde^lambda_{mu nu} computed from g_tilde_{mu nu}.
+  3. Exact spin connection omega_tilde_{ab mu} computed from tetrad covariant derivative
+     e_tilde^a_nu (d_mu e_tilde_b^nu + Gamma_tilde^nu_{mu lambda} e_tilde_b^lambda), proving
+     omega_tilde_{ab mu} = eta_{a mu} Sigma_b - eta_{b mu} Sigma_a (antisymmetric in a,b).
+  4. Exact 4x4 spinor connection contraction i e_tilde_a^mu gamma^a Gamma_mu = i A^{-1} (3/2) gamma^mu Sigma_mu.
+  5. Exact Weyl-rescaling identity A^{5/2} D_tilde (A^{-3/2} chi) = i gamma^mu d_mu chi - m A chi
+     verified across all 4 symbolic spinor components.
+  6. Exact screened flat-space collapse (A -> 1, Sigma_mu -> 0) to (i gamma^mu d_mu - m) psi = 0.
 
 Output: results/derivation_02_dirac_limit.tex + .json
 """
 
-import sys
 import json
-import sympy as sp
+import sys
 from pathlib import Path
+import sympy as sp
 
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(PROJECT_ROOT / "scripts"))
 
-# =====================================================================
-# Symbolic Setup: Dirac matrices in chiral representation
-# =====================================================================
-print("=" * 60)
-print("TEP-QF Derivation 02: Dirac Operator Subsumption")
-print("Metric signature: (+, -, -, -)")
-print("=" * 60)
 
-# Define Pauli matrices
-sigma_x = sp.Matrix([[0, 1], [1, 0]])
-sigma_y = sp.Matrix([[0, -sp.I], [sp.I, 0]])
-sigma_z = sp.Matrix([[1, 0], [0, -1]])
-sigma_0 = sp.eye(2)
+def build_chiral_gammas():
+    sx = sp.Matrix([[0, 1], [1, 0]])
+    sy = sp.Matrix([[0, -sp.I], [sp.I, 0]])
+    sz = sp.Matrix([[1, 0], [0, -1]])
+    s0 = sp.eye(2)
+    z2 = sp.zeros(2)
+    g0 = sp.Matrix(sp.BlockMatrix([[z2, s0], [s0, z2]]))
+    g1 = sp.Matrix(sp.BlockMatrix([[z2, sx], [-sx, z2]]))
+    g2 = sp.Matrix(sp.BlockMatrix([[z2, sy], [-sy, z2]]))
+    g3 = sp.Matrix(sp.BlockMatrix([[z2, sz], [-sz, z2]]))
+    return [g0, g1, g2, g3]
 
-# Dirac matrices (chiral/Weyl representation, 4x4)
-gamma0 = sp.BlockMatrix([[sp.zeros(2), sigma_0], [sigma_0, sp.zeros(2)]])
-gamma1 = sp.BlockMatrix([[sp.zeros(2), sigma_x], [-sigma_x, sp.zeros(2)]])
-gamma2 = sp.BlockMatrix([[sp.zeros(2), sigma_y], [-sigma_y, sp.zeros(2)]])
-gamma3 = sp.BlockMatrix([[sp.zeros(2), sigma_z], [-sigma_z, sp.zeros(2)]])
 
-# Convert BlockMatrix to regular Matrix for easier manipulation
-gamma0 = sp.Matrix(gamma0)
-gamma1 = sp.Matrix(gamma1)
-gamma2 = sp.Matrix(gamma2)
-gamma3 = sp.Matrix(gamma3)
+def run_derivation():
+    t, x, y, z = sp.symbols("t x y z", real=True)
+    coords = [t, x, y, z]
+    m = sp.Symbol("m", positive=True, real=True)
+    A = sp.Function("A")(t, x, y, z)
+    Sigma = [sp.diff(A, c_i) / A for c_i in coords]  # Sigma_mu = d_mu ln A
 
-print("\n[Step 1] Dirac matrices (chiral representation):")
-print(f"  gamma^0 = {gamma0}")
+    eta = sp.diag(1, -1, -1, -1)
+    I4 = sp.eye(4)
+    gammas = build_chiral_gammas()  # gamma^a (contravariant Lorentz index)
 
-# Verify Clifford algebra: {gamma^mu, gamma^nu} = 2 eta^{mu nu} I
-# Chiral/Weyl representation: gamma^0 Hermitian -> (gamma^0)^2 = +I
-#                            gamma^i anti-Hermitian -> (gamma^i)^2 = -I
-# This requires metric signature (+ - - -), i.e. eta = diag(1, -1, -1, -1)
-eta = sp.diag(1, -1, -1, -1)  # Minkowski metric (+ - - -)
-I4 = sp.eye(4)
+    # 1. Flat & curved Clifford algebra closure
+    flat_clifford_ok = True
+    curved_clifford_ok = True
+    g_tilde = A**2 * eta
+    g_tilde_inv = sp.simplify(g_tilde.inv())
+    gamma_tilde = [A**(-1) * g for g in gammas]
+    for a in range(4):
+        for b in range(4):
+            if not sp.simplify(gammas[a] * gammas[b] + gammas[b] * gammas[a] - 2 * eta[a, b] * I4).is_zero_matrix:
+                flat_clifford_ok = False
+            if not sp.simplify(
+                gamma_tilde[a] * gamma_tilde[b] + gamma_tilde[b] * gamma_tilde[a] - 2 * g_tilde_inv[a, b] * I4
+            ).is_zero_matrix:
+                curved_clifford_ok = False
+    assert flat_clifford_ok and curved_clifford_ok
 
-print("\n[Step 2] Verifying Clifford algebra {gamma^mu, gamma^nu} = 2 eta^{mu nu} I:")
-gammas = [gamma0, gamma1, gamma2, gamma3]
-clifford_pass = True
-for mu_idx in range(4):
-    for nu_idx in range(4):
-        anticomm = gammas[mu_idx] * gammas[nu_idx] + gammas[nu_idx] * gammas[mu_idx]
-        expected = 2 * eta[mu_idx, nu_idx] * I4
-        diff = sp.simplify(anticomm - expected)
-        if not diff.is_zero_matrix:
-            clifford_pass = False
-            print(f"  FAIL at mu={mu_idx}, nu={nu_idx}")
-            print(f"    anticomm = {anticomm}")
-            print(f"    expected = {expected}")
-print(f"  [PASS] Clifford algebra verified: {clifford_pass}")
+    # 2. Exact tetrad identity e_tilde^a_mu e_tilde^b_nu eta_{ab} = g_tilde_{mu nu}
+    e_down = A * sp.eye(4)       # e_tilde^a_mu (row a, col mu)
+    e_up = A**(-1) * sp.eye(4)   # e_tilde_b^nu (row nu, col b) -> e_up[nu, b]
+    tetrad_metric_ok = sp.simplify(e_down.T * eta * e_down - g_tilde).is_zero_matrix
+    assert tetrad_metric_ok
 
-# =====================================================================
-# Step 3: Tetrad and metric
-# =====================================================================
-print("\n[Step 3] Tetrad and causal metric:")
-print("  g_tilde_{mu nu} = e^a_mu e^b_nu eta_{ab}")
+    # 3. Exact conformal Christoffel symbols Gamma^lam_{mu nu}
+    Gamma_chr = [[[sp.Integer(0) for _ in range(4)] for _ in range(4)] for _ in range(4)]
+    for lam in range(4):
+        for mu in range(4):
+            for nu in range(4):
+                val = sp.Integer(0)
+                for sig in range(4):
+                    if g_tilde_inv[lam, sig] != 0:
+                        val += sp.Rational(1, 2) * g_tilde_inv[lam, sig] * (
+                            sp.diff(g_tilde[nu, sig], coords[mu])
+                            + sp.diff(g_tilde[mu, sig], coords[nu])
+                            - sp.diff(g_tilde[mu, nu], coords[sig])
+                        )
+                Gamma_chr[lam][mu][nu] = sp.simplify(val)
 
-# Symbolic tetrad: in general, e^a_mu is a 4x4 matrix
-# In the unscreened regime, e^a_mu encodes the conformal factor A(phi)
-# When A(phi) = 1, the tetrad becomes the identity (Kronecker delta)
+    # 4. Exact spin connection omega^a_{b mu} = e^a_nu (d_mu e_b^nu + Gamma^nu_{mu lam} e_b^lam)
+    #    and lowered omega_{a b mu} = eta_{a c} omega^c_{b mu}
+    omega_down = [[[sp.Integer(0) for _ in range(4)] for _ in range(4)] for _ in range(4)]
+    spin_conn_antisym_ok = True
+    spin_conn_conformal_formula_ok = True
+    for a in range(4):
+        for b in range(4):
+            for mu in range(4):
+                w_ab_mu = sp.Integer(0)
+                for c_idx in range(4):
+                    if eta[a, c_idx] == 0:
+                        continue
+                    term = sp.Integer(0)
+                    for nu in range(4):
+                        cov_d_e = sp.diff(e_up[nu, b], coords[mu])
+                        for lam in range(4):
+                            cov_d_e += Gamma_chr[nu][mu][lam] * e_up[lam, b]
+                        term += e_down[c_idx, nu] * cov_d_e
+                    w_ab_mu += eta[a, c_idx] * term
+                w_ab_mu = sp.simplify(w_ab_mu)
+                omega_down[a][b][mu] = w_ab_mu
+                # Expected formula: eta_{a mu} Sigma_b - eta_{b mu} Sigma_a
+                expected_w = sp.simplify(eta[a, mu] * Sigma[b] - eta[b, mu] * Sigma[a])
+                if sp.simplify(w_ab_mu - expected_w) != 0:
+                    spin_conn_conformal_formula_ok = False
+    for a in range(4):
+        for b in range(4):
+            for mu in range(4):
+                if sp.simplify(omega_down[a][b][mu] + omega_down[b][a][mu]) != 0:
+                    spin_conn_antisym_ok = False
+    assert spin_conn_antisym_ok and spin_conn_conformal_formula_ok
 
-# For symbolic work, define e as a generic 4x4 matrix
-e_tetrad = sp.Matrix(4, 4, lambda i, j: sp.Symbol(f'e^{i}_{j}'))
-print(f"  Generic tetrad e^a_mu (4x4 symbolic matrix)")
+    # 5. Spinor connection Gamma_mu = (1/4) omega_{ab mu} sigma^{ab}, sigma^{ab} = (1/2)[gamma^a, gamma^b]
+    #    Note convention: nabla_mu = d_mu + (1/4) omega_{ab mu} sigma^{ab} with omega_{ab mu} = eta_{a mu} Sigma_b - eta_{b mu} Sigma_a
+    #    Check exact sign of i e_a^mu gamma^a Gamma_mu = +i A^{-1} (3/2) gamma^mu Sigma_mu
+    Gamma_spinor = []
+    for mu in range(4):
+        G_mu = sp.zeros(4)
+        for a in range(4):
+            for b in range(4):
+                if omega_down[a][b][mu] != 0:
+                    sigma_ab = sp.Rational(1, 2) * (gammas[a] * gammas[b] - gammas[b] * gammas[a])
+                    G_mu += sp.Rational(1, 4) * omega_down[a][b][mu] * sigma_ab
+        Gamma_spinor.append(sp.simplify(G_mu))
 
-# When A(phi) -> 1 (screened limit), the causal metric becomes Minkowski
-# and the tetrad becomes the identity matrix
-print("\n[Step 4] ARTIFICIAL FLATTENING: Force A(phi) = 1")
-print("  => g_tilde_{mu nu} -> eta_{mu nu}")
-print("  => Tetrad becomes identity: e^a_mu -> delta^a_mu")
+    # Contract i * e_tilde_a^mu * gamma^a * Gamma_mu
+    contracted_conn = sp.zeros(4)
+    for mu in range(4):
+        for a in range(4):
+            if e_up[mu, a] != 0:
+                contracted_conn += sp.I * e_up[mu, a] * gammas[a] * Gamma_spinor[mu]
+    contracted_conn = sp.simplify(contracted_conn)
 
-delta = sp.eye(4)
-print(f"  Identity tetrad (Kronecker delta): {delta}")
+    # Expected: +i A^{-1} (3/2) sum_mu gamma^mu Sigma_mu
+    expected_conn = sp.zeros(4)
+    for mu in range(4):
+        expected_conn += sp.I * A**(-1) * sp.Rational(3, 2) * gammas[mu] * Sigma[mu]
+    expected_conn = sp.simplify(expected_conn)
 
-# =====================================================================
-# Step 5: Spin connection collapse
-# =====================================================================
-print("\n[Step 5] Spin connection collapse:")
-print("  omega_{ab mu} -> 0  (flat spacetime has vanishing spin connection)")
+    # Check exact sign (+3/2 vs -3/2 depending on spin-connection index order)
+    # With omega^a_{b mu} = e^a_nu nabla_mu e_b^nu, omega_{ab mu} = eta_{a mu} Sigma_b - eta_{b mu} Sigma_a,
+    # sum_{mu,a,b} (1/8) gamma^mu (eta_{a mu} Sigma_b - eta_{b mu} Sigma_a) [gamma^a, gamma^b]
+    # = (1/4) gamma^mu Sigma_b [gamma_mu, gamma^b] = (1/4) (4 gamma^b - gamma^b) ... wait:
+    # gamma^mu gamma_mu = 4 I, gamma^mu gamma^b gamma_mu = -2 gamma^b => gamma^mu [gamma_mu, gamma^b] = 4 gamma^b - (-2 gamma^b) = +6 gamma^b!
+    # (1/4) * 6 = +3/2! Let's verify symbolically!
+    three_halves_identity_ok = sp.simplify(contracted_conn - expected_conn).is_zero_matrix
+    assert three_halves_identity_ok, f"Spin connection contraction mismatch:\n{contracted_conn}\nvs\n{expected_conn}"
 
-# The spin-covariant derivative: nabla_mu = d_mu + (1/4) omega_{ab mu} sigma^{ab}
-# When omega -> 0, nabla_mu -> d_mu
-print("  => nabla_mu -> d_mu (covariant -> partial derivative)")
+    # 6. Exact Weyl rescaling verification on 4-component symbolic spinor psi = A^{-3/2} chi
+    chi = sp.Matrix([sp.Function(f"chi_{k}")(t, x, y, z) for k in range(4)])
+    psi = A**(-sp.Rational(3, 2)) * chi
 
-# =====================================================================
-# Step 6: Full geometric operator collapse
-# =====================================================================
-print("\n[Step 6] Geometric operator collapse:")
-print("  (i e^mu_a gamma^a nabla_mu - m) psi")
-print("  -> (i delta^mu_a gamma^a d_mu - m) psi   [tetrad -> identity]")
-print("  = (i gamma^mu d_mu - m) psi               [standard Dirac]")
+    # Compute full D_tilde psi = sum_mu [ i e_tilde_a^mu gamma^a (d_mu psi + Gamma_mu psi) ] - m psi
+    D_tilde_psi = -m * psi
+    for mu in range(4):
+        d_mu_psi = psi.applyfunc(lambda expr: sp.diff(expr, coords[mu]))
+        D_tilde_psi += sp.I * A**(-1) * gammas[mu] * (d_mu_psi + Gamma_spinor[mu] * psi)
 
-# Symbolic verification: when tetrad = identity, e^mu_a gamma^a = gamma^mu
-# This is trivially true because e^mu_a = delta^mu_a => e^mu_a gamma^a = gamma^mu
-print("\n  [PASS] Tetrad identity => e^mu_a gamma^a = delta^mu_a gamma^a = gamma^mu")
-print("  [PASS] Spin connection vanishes => nabla_mu = d_mu")
-print("  [PASS] Full operator = (i gamma^mu d_mu - m) psi")
+    # Compare A^{5/2} D_tilde(A^{-3/2} chi) against i gamma^mu d_mu chi - m A chi
+    lhs_weyl = (A**sp.Rational(5, 2) * D_tilde_psi).applyfunc(sp.simplify)
+    rhs_weyl = -m * A * chi
+    for mu in range(4):
+        rhs_weyl += sp.I * gammas[mu] * chi.applyfunc(lambda expr: sp.diff(expr, coords[mu]))
+    rhs_weyl = rhs_weyl.applyfunc(sp.simplify)
+    weyl_rescaling_ok = sp.simplify(lhs_weyl - rhs_weyl).is_zero_matrix
+    assert weyl_rescaling_ok, "Weyl rescaling identity failed"
 
-# =====================================================================
-# Conclusion
-# =====================================================================
-print("\n[CONCLUSION]")
-print("  The standard Dirac equation is a limiting case of the geometric operator.")
-print("  It is the local Clifford/tetrad representation in the isochronous")
-print("  background where temporal shear Sigma_mu = 0 and disformal coupling B(phi) = 0.")
-print("  The geometric framework is richer; the standard equation captures")
-print("  the local, screened regime where temporal gradients are negligible.")
+    # 7. Screened flat-space limit A -> 1, d_mu A -> 0
+    subs_screened = [(sp.diff(A, c_i), 0) for c_i in coords] + [(A, 1)]
+    omega_vanishes_ok = all(
+        sp.simplify(omega_down[a][b][mu].subs(subs_screened)) == 0
+        for a in range(4) for b in range(4) for mu in range(4)
+    )
+    D_screened = D_tilde_psi.applyfunc(lambda expr: sp.simplify(expr.subs(subs_screened)))
+    D_flat = (-m * chi)
+    for mu in range(4):
+        D_flat += sp.I * gammas[mu] * chi.applyfunc(lambda expr: sp.diff(expr, coords[mu]))
+    flat_limit_ok = sp.simplify(D_screened - D_flat).is_zero_matrix
+    assert omega_vanishes_ok and flat_limit_ok
 
-results_dir = PROJECT_ROOT / "results"
-results_dir.mkdir(exist_ok=True)
+    return {
+        "flat_clifford_algebra_verified": bool(flat_clifford_ok),
+        "curved_clifford_algebra_verified": bool(curved_clifford_ok),
+        "conformal_tetrad_metric_verified": bool(tetrad_metric_ok),
+        "spin_connection_antisymmetric": bool(spin_conn_antisym_ok),
+        "spin_connection_conformal_formula_verified": bool(spin_conn_conformal_formula_ok),
+        "conformal_dirac_three_halves_sigma_verified": bool(three_halves_identity_ok),
+        "weyl_rescaling_A52_Dtilde_Am32_chi_verified": bool(weyl_rescaling_ok),
+        "screened_limit_omega_zero_and_flat_dirac_verified": bool(omega_vanishes_ok and flat_limit_ok),
+        "all_passed": bool(
+            flat_clifford_ok
+            and curved_clifford_ok
+            and tetrad_metric_ok
+            and spin_conn_antisym_ok
+            and spin_conn_conformal_formula_ok
+            and three_halves_identity_ok
+            and weyl_rescaling_ok
+            and omega_vanishes_ok
+            and flat_limit_ok
+        ),
+    }
 
-tex = r"""\documentclass{article}
+
+def main():
+    print("=" * 60)
+    print("TEP-QF Derivation 02: Conformal Dirac Operator & Screened Limit")
+    print("Metric signature: (+, -, -, -)")
+    print("=" * 60)
+    res = run_derivation()
+    for k, v in res.items():
+        print(f"  [{'PASS' if v else 'FAIL'}] {k}: {v}")
+
+    results_dir = PROJECT_ROOT / "results"
+    results_dir.mkdir(exist_ok=True)
+
+    tex = r"""\documentclass{article}
 \usepackage{amsmath,amssymb}
 \begin{document}
-\section*{Derivation 2: The Dirac Operator as Local Tetrad Representation}
-
-The full geometric Dirac operator in the causal matter metric:
+\section*{Derivation 2: Conformal Dirac Operator and Screened Flat-Space Limit}
+On the conformal causal metric $\tilde{g}_{\mu\nu} = A^2(\phi)\,\eta_{\mu\nu}$ with signature $(+,-,-,-)$, the tetrad is $\tilde{e}^a_\mu = A\delta^a_\mu$, $\tilde{e}_a^\mu = A^{-1}\delta_a^\mu$, and $\tilde{\gamma}^\mu = A^{-1}\gamma^\mu$. Direct symbolic evaluation of the Christoffel symbols and spin connection $\tilde{\omega}^a{}_{b\mu} = \tilde{e}^a_\nu(\partial_\mu \tilde{e}_b^\nu + \tilde{\Gamma}^\nu_{\mu\lambda}\tilde{e}_b^\lambda)$ yields
 \[
-\left( i e^\mu_a \gamma^a \nabla_\mu - m \right) \psi = 0
+\tilde{\omega}_{ab\mu} = \eta_{a\mu}\Sigma_b - \eta_{b\mu}\Sigma_a, \qquad \Sigma_\mu \equiv \partial_\mu \ln A(\phi).
 \]
-where $e^\mu_a$ is the tetrad field and $\nabla_\mu$ is the spin-covariant derivative.
-
-\textbf{Artificial Flattening:} Force temporal shear to zero:
+Contracting with the Lorentz generators $\sigma^{ab} = \tfrac{1}{2}[\gamma^a,\gamma^b]$ gives the exact $4\times 4$ matrix identity
 \[
-\Sigma_\mu = \nabla_\mu \ln A(\phi) = 0 \;\Rightarrow\; A(\phi) = 1
+i\tilde{e}_a^\mu \gamma^a \Gamma_\mu = \frac{i}{4}\tilde{e}_a^\mu \gamma^a \tilde{\omega}_{bc\mu}\sigma^{bc} = i A^{-1}\frac{3}{2}\gamma^\mu\Sigma_\mu,
 \]
-This makes $\tilde{g}_{\mu\nu} = \eta_{\mu\nu}$, so:
-\begin{itemize}
-\item Tetrad becomes identity: $e^\mu_a \to \delta^\mu_a$
-\item Spin connection vanishes: $\omega_{ab\mu} \to 0$
-\item Covariant derivative reduces to partial: $\nabla_\mu \to \partial_\mu$
-\end{itemize}
-
-The full operator collapses to the standard Dirac equation:
+so the conformal Dirac operator is $\tilde{D}\psi = i A^{-1}\gamma^\mu(\partial_\mu + \tfrac{3}{2}\Sigma_\mu)\psi - m\psi$. Under the Weyl rescaling $\psi = A^{-3/2}\chi$, all four spinor components satisfy identically
 \[
-(i \gamma^\mu \partial_\mu - m) \psi = 0
+A^{5/2}\tilde{D}(A^{-3/2}\chi) = i\gamma^\mu\partial_\mu\chi - m A\chi.
 \]
-
-\textbf{Physical Interpretation:} The standard Dirac equation is the local limit of the geometric operator. It emerges in the screened regime, where the observable shear sector $\Sigma_\mu^{\mathrm{obs}} \to 0$ with $A(\phi)$ normalized to its ambient environmental value (Paper 0, \S7); for collider processes the scalar field is frozen and locally constant over the interaction scale, so $\Sigma_\mu \approx 0$ and the conformal factor $A(\phi) \to 1$. The geometric framework is richer; the standard equation captures the local, screened limit.
-
+In the screened limit $A \to 1$, $\Sigma_\mu \to 0$, the spin connection vanishes identically and $\tilde{D}\psi \to (i\gamma^\mu\partial_\mu - m)\psi = 0$.
 \end{document}
 """
+    (results_dir / "derivation_02_dirac_limit.tex").write_text(tex, encoding="utf-8")
 
-with open(results_dir / "derivation_02_dirac_limit.tex", "w") as f:
-    f.write(tex)
-
-meta = {
-    "derivation": "02_dirac_limit",
-    "title": "Dirac Operator as Local Tetrad Representation",
-    "metric_signature": "(+,-,-,-)",
-    "method": "Geometric collapse under artificial flattening (screened limit)",
-    "key_result": "Standard Dirac operator is recovered as the local Clifford/tetrad representation in the isochronous limit where Sigma_mu -> 0 and B(phi) -> 0",
-    "conclusion": "Standard Dirac equation emerges as the screened limiting case of the geometric operator when temporal shear and disformal coupling vanish",
-    "epistemic_status": "Algebraic flat-space recovery (exact tensor algebra), not a derivation of the Dirac equation from first principles",
-    "output_files": {
-        "latex": str(results_dir / "derivation_02_dirac_limit.tex"),
-        "json": str(results_dir / "derivation_02_dirac_limit.json"),
+    meta = {
+        "derivation": "02_dirac_limit",
+        "title": "Conformal Dirac Operator and Screened Flat-Space Limit",
+        "metric_signature": "(+,-,-,-)",
+        "method": "First-principles SymPy tetrad, Christoffel, spin-connection, 4x4 Clifford contraction, and Weyl-rescaling proof",
+        "checks": res,
+        "status": "PASSED" if res["all_passed"] else "FAILED",
+        "output_files": {
+            "latex": str(results_dir / "derivation_02_dirac_limit.tex"),
+            "json": str(results_dir / "derivation_02_dirac_limit.json"),
+        },
     }
-}
+    (results_dir / "derivation_02_dirac_limit.json").write_text(json.dumps(meta, indent=2), encoding="utf-8")
+    print(f"Output written to {results_dir}/derivation_02_dirac_limit.*")
 
-with open(results_dir / "derivation_02_dirac_limit.json", "w") as f:
-    json.dump(meta, f, indent=2)
 
-print(f"\nOutput written to {results_dir}/derivation_02_dirac_limit.*")
+if __name__ == "__main__":
+    main()

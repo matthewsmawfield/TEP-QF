@@ -1,0 +1,22 @@
+{
+  "derivation": "02_dirac_limit",
+  "title": "Conformal Dirac Operator and Screened Flat-Space Limit",
+  "metric_signature": "(+,-,-,-)",
+  "method": "First-principles SymPy tetrad, Christoffel, spin-connection, 4x4 Clifford contraction, and Weyl-rescaling proof",
+  "checks": {
+    "flat_clifford_algebra_verified": true,
+    "curved_clifford_algebra_verified": true,
+    "conformal_tetrad_metric_verified": true,
+    "spin_connection_antisymmetric": true,
+    "spin_connection_conformal_formula_verified": true,
+    "conformal_dirac_three_halves_sigma_verified": true,
+    "weyl_rescaling_A52_Dtilde_Am32_chi_verified": true,
+    "screened_limit_omega_zero_and_flat_dirac_verified": true,
+    "all_passed": true
+  },
+  "status": "PASSED",
+  "output_files": {
+    "latex": "/Users/matthewsmawfield/www/Temporal Equivalence Principle/TEP-QF/results/derivation_02_dirac_limit.tex",
+    "json": "/Users/matthewsmawfield/www/Temporal Equivalence Principle/TEP-QF/results/derivation_02_dirac_limit.json"
+  }
+}

@@ -1,5 +1,4 @@
-v0.4 (Qatar) — 17 October 2026 — Single-sheeted antiparticle ontology, unified unstretched-space PPN bound, and Dirac-Pauli spinor framing
+v0.5 (Qatar) — 15 December 2026 — Screened Dirac-operator tangent-frame limit and symbolic mass-shift floor derivation
 
-- Reframed antiparticles as orientation-conjugate modes within a single-sheeted spacetime with topological conservation at the pair-production decoupling vertex, replacing two-sheeted manifold language
-- Aligned the rubidium atom-interferometer falsifiability floor (delta m/m <= 1.5 x 10^-19) with the unified unstretched-space Cassini source-charge bound S_Sigma^(sun) <= 1.15 x 10^-5 (5.8 x 10^-6 isotropic benchmark) and the solved two-branch solar profile (y_tb(1.6 R_sun) = 2.16 x 10^-8, |gamma_PPN - 1| = 4.32 x 10^-8)
-- Clarified the rest-frame Dirac-Pauli four-component spinor correspondence, Lorentz-boost mixing, and open interacting QED radiative completion, and rolled companion citations forward (Paper 0 -> v0.16, Paper 6 -> v0.9, Paper 26 -> v0.4)
+- Derived the curved-to-flat-space Dirac-operator limit and symbolic mass-shift floor as the screened tangent-frame realization of dynamical proper-time quantum phase transport
+- Aligned quantum-foundations terminology with the standalone chronometric formulation and synchronized companion citation versions

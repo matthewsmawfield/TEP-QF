@@ -1,16 +1,94 @@
 {
-  "audit": "sympy_tep_qf",
-  "timestamp": "2026-10-17T20:31:20.767457+00:00",
+  "audit": "sympy_tep_qf_v2_first_principles",
+  "timestamp": "2026-12-15T15:19:05.693649+00:00",
   "status": "PASSED",
-  "derivations_verified": {
-    "01_phase_action": "PASS - dimensionally consistent",
-    "02_klein_gordon": "PASS - causal d'Alembertian Box_tilde constructed; WKB O(hbar^-2), O(hbar^-1), O(hbar^0) orders symbolically verified",
-    "03_dirac_limit": "PASS - tangent-space degradation verified",
-    "a4_disformal_signpost": "PASS - disformal metric departs from conformal/Minkowski unless B(phi)(nabla phi)^2 -> 0",
-    "04_spin_holonomy": "PASS - U(1) winding verified numerically",
-    "05_cpt_orientability": "PASS - geometric identity confirmed"
+  "sympy_version": "1.14.0",
+  "python_version": "3.13.5",
+  "audits": {
+    "01_phase_action": {
+      "dim_S": "L**2*M/T",
+      "dim_hbar": "L**2*M/T",
+      "dimensionless_phase_verified": true
+    },
+    "02_klein_gordon_wkb": {
+      "box_tilde_derived_from_metric": true,
+      "wkb_hbar_m2_hj_extracted": true,
+      "wkb_hbar_m1_transport_extracted": true,
+      "wkb_covariant_current_conservation": true,
+      "wkb_hbar_0_quantum_potential_extracted": true,
+      "screened_limit_verified": true,
+      "all_passed": true
+    },
+    "03_conformal_dirac": {
+      "flat_clifford_algebra_verified": true,
+      "curved_clifford_algebra_verified": true,
+      "conformal_tetrad_metric_verified": true,
+      "spin_connection_antisymmetric": true,
+      "spin_connection_conformal_formula_verified": true,
+      "conformal_dirac_three_halves_sigma_verified": true,
+      "weyl_rescaling_A52_Dtilde_Am32_chi_verified": true,
+      "screened_limit_omega_zero_and_flat_dirac_verified": true,
+      "all_passed": true
+    },
+    "03b_disformal_obstruction": {
+      "disformal_term_rank": 1,
+      "offdiag_g0x_obstruction_verified": true,
+      "sherman_morrison_inverse_verified": true,
+      "clifford_offdiag_obstruction_verified": true,
+      "all_passed": true
+    },
+    "04_spin_holonomy_double_cover": {
+      "conformal_stokes_null_verified": true,
+      "su2_algebra_and_casimir_verified": true,
+      "single_circuit_2pi_sign_flip_verified": true,
+      "double_circuit_4pi_return_verified": true,
+      "numerical_contour_quadrature_verified": true,
+      "spinor_checks": {
+        "n=+1": {
+          "Delta_Theta_2pi_rad": 6.283185307179586,
+          "Delta_S_over_hbar_2pi_rad": 3.141592653589793,
+          "exp_i_DeltaS_2pi": -1,
+          "U_2pi_equals_minus_I2": true,
+          "Delta_Theta_4pi_rad": 12.566370614359172,
+          "Delta_S_over_hbar_4pi_rad": 6.283185307179586,
+          "exp_i_DeltaS_4pi": 1,
+          "U_4pi_equals_plus_I2": true
+        },
+        "n=-1": {
+          "Delta_Theta_2pi_rad": -6.283185307179586,
+          "Delta_S_over_hbar_2pi_rad": -3.141592653589793,
+          "exp_i_DeltaS_2pi": -1,
+          "U_2pi_equals_minus_I2": true,
+          "Delta_Theta_4pi_rad": -12.566370614359172,
+          "Delta_S_over_hbar_4pi_rad": -6.283185307179586,
+          "exp_i_DeltaS_4pi": 1,
+          "U_4pi_equals_plus_I2": true
+        }
+      },
+      "numerical_demo": {
+        "loop_radius": 1.0,
+        "winding_number": 1,
+        "vartheta_theta_formula": "n / r",
+        "Delta_Theta_2pi_rad": 6.283185307179586,
+        "Delta_S_over_hbar_2pi_rad": 3.141592653589793,
+        "exp_i_DeltaS_2pi_real": -1.0,
+        "Delta_Theta_4pi_rad": 12.566370614359172,
+        "Delta_S_over_hbar_4pi_rad": 6.283185307179586,
+        "exp_i_DeltaS_4pi_real": 1.0
+      },
+      "all_passed": true
+    },
+    "05_cpt_spinor_algebra": {
+      "C_matrix_identity_verified": true,
+      "P_matrix_identity_verified": true,
+      "T_matrix_identity_verified": true,
+      "CPT_product_equals_plus_i_gamma5": true,
+      "CPT_gamma_anticommutation_verified": true,
+      "CPT_squared_equals_minus_I4_spinor_double_cover": true,
+      "scope_note": "Verifies exact 4x4 chiral-basis Dirac C, P, T, and CPT matrix algebra; the full QFT CPT theorem additionally rests on Lorentz invariance, locality, and spin-statistics.",
+      "all_passed": true
+    }
   },
-  "conclusion": "Standard Dirac operator emerges as the local limit of the geometric operator in the isochronous background",
   "output_files": {
     "log": "/Users/matthewsmawfield/www/Temporal Equivalence Principle/TEP-QF/results/sympy_audit.log",
     "json": "/Users/matthewsmawfield/www/Temporal Equivalence Principle/TEP-QF/results/sympy_audit.json"

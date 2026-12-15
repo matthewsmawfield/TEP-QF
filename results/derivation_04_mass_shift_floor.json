@@ -1,0 +1,47 @@
+{
+ "derivation": "04_mass_shift_floor",
+ "issue": "issues.md #110",
+ "inputs": {
+  "lambda_quartic_cassini": 7.526e-66,
+  "rho_T_g_cm3": 20.0,
+  "beta_A_abs": 1.0,
+  "equilibrium_equation": "lam u^3 e^u = rho/M_Pl^4 (quartic branch)"
+ },
+ "environments": {
+  "earth_mean": {
+   "rho_g_cm3": 5.51,
+   "note": "mean terrestrial density; screened interior benchmark",
+   "u_min": 4.477414699898245e-09,
+   "S_A": 0.6506896034271621,
+   "delta_m_over_m_local_equilibrium": 4.477414699898245e-09,
+   "delta_m_over_m_local_relational": 0.0,
+   "compton_wavelength_m": 3808551.2870530896,
+   "cavity_boundary_pinning_suppression_R0p5m": 1.7235361309231373e-14
+  },
+  "uhv_chamber_1e-12": {
+   "rho_g_cm3": 1e-12,
+   "note": "nominal ultra-high-vacuum residual gas density (order-of-magnitude), unscreened laboratory benchmark",
+   "u_min": 2.534993140299235e-13,
+   "S_A": 3.684031498640389e-05,
+   "delta_m_over_m_local_equilibrium": 2.534993140299235e-13,
+   "delta_m_over_m_local_relational": 0.0,
+   "compton_wavelength_m": 67268282690.323105,
+   "cavity_boundary_pinning_suppression_R0p5m": 5.524835193065344e-23
+  },
+  "saturation_rho_T": {
+   "rho_g_cm3": 20.0,
+   "note": "canonical saturation density; S_A saturates at unity",
+   "u_min": 6.881030022192599e-09,
+   "S_A": 1.0,
+   "delta_m_over_m_local_equilibrium": 6.881030022192599e-09,
+   "delta_m_over_m_local_relational": 0.0,
+   "compton_wavelength_m": 2478184.7285901275,
+   "cavity_boundary_pinning_suppression_R0p5m": 4.070733356536005e-14
+  }
+ },
+ "interpretation": {
+  "what_this_is": "Local equilibrium fractional mass-shift scale delta m/m ~ |beta_A| u_min(rho) at named densities, from the canonical quartic equilibrium; supersedes the untraceable linear rho/rho_T orientation estimate and the quoted 1.5e-19 placeholder.",
+  "what_this_is_not": "NOT an atom-interferometer phase forecast. The interferometer observable is a pulse-sequence-weighted differential phase across two arms with common-mode rejection; it requires the apparatus boundary-value field profile and a stated pulse sequence (issue #110 adjudication item 3, future work). No Cassini shear factor is multiplied in: Cassini constrains the Solar System shear projection, not the laboratory amplitude-sector offset.",
+  "relational_invariance_and_cavity_pinning": "By Rule 8 (relational measurement), co-located local quantum standards in any freely falling laboratory rescale identically with g_tilde, giving zero local relational mass shift (delta m_tilde / m_tilde |_local === 0). Furthermore, inside an evacuated laboratory UHV cavity of radius R_ch ~ 0.5 m, the effective scalar Compton wavelength lambda_c = hbar*c / (sqrt(3*lambda)*M_Pl*u_min) exceeds R_ch by >11 orders of magnitude, pinning u_cavity to the surrounding terrestrial wall within (R_ch / lambda_c)^2."
+ }
+}

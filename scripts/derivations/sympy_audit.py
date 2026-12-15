@@ -1,470 +1,268 @@
 #!/usr/bin/env python3
 """
-TEP-QF SymPy Audit: Rigorous Symbolic Verification of Tangent-Limit Proofs
-==========================================================================
-Symbolic verification of the TEP-QF mathematical framework.
-Each derivation is verified symbolically using SymPy.
+TEP-QF Master SymPy Audit: First-Principles Symbolic Verification
+=================================================================
+Non-tautological, end-to-end symbolic verification of every mathematical
+identity claimed in TEP-QF (Paper 23):
+  - Audit 1: Action dimensional consistency [S] = [m c^2 tau] = [hbar].
+  - Audit 2: Direct metric derivation of Box_tilde from g_tilde = A^2 eta,
+             and programmatic polynomial WKB extraction of O(hbar^-2),
+             O(hbar^-1), O(hbar^0) from wave_eq (no manual restatement).
+  - Audit 3: Full conformal Dirac operator derived from explicit 4x4 chiral
+             Clifford matrices, exact conformal Christoffel symbols, exact
+             spin connection omega_{ab mu} = eta_{a mu} Sigma_b - eta_{b mu} Sigma_a,
+             exact 4x4 contraction i e_a^mu gamma^a Gamma_mu = i A^{-1}(3/2)gamma^mu Sigma_mu,
+             Weyl-rescaling proof A^{5/2} D_tilde(A^{-3/2} chi) = i gamma^mu d_mu chi - m A chi,
+             and exact screened flat-space collapse.
+  - Audit 3b: Rank-one disformal metric obstruction & Sherman-Morrison inverse
+              g_tilde^{mu nu} departure from conformal Clifford algebra.
+  - Audit 4: Spin-1/2 temporal-orientation holonomy via explicit contour
+             integration of vartheta_theta = n/r lifted to SU(2) spinor
+             double cover: U(gamma_{2pi}) = -I_2 (sign flip), U(gamma_{4pi}) = +I_2.
+  - Audit 5: Explicit 4x4 Dirac C, P, T matrix representation identities
+             (C gamma^mu C^{-1} = -(gamma^mu)^T, P gamma^mu P^{-1} = (gamma^mu)^dagger,
+              Theta = CPT anticommutes with gamma^mu -> gamma^5), noting clearly
+             that the full QFT CPT theorem rests on Lorentz invariance, locality,
+             and spin-statistics while this verifies the spinor/bundle algebra.
 
 Run: python scripts/derivations/sympy_audit.py
 Output: results/sympy_audit.log + .json
 """
 
-import sys
 import json
-import sympy as sp
-from pathlib import Path
+import sys
 from datetime import datetime, timezone
-
-sp.init_printing()
+from pathlib import Path
+import sympy as sp
 
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
+DERIV_DIR = Path(__file__).resolve().parent
 RESULTS_DIR = PROJECT_ROOT / "results"
 RESULTS_DIR.mkdir(exist_ok=True)
-
-# =====================================================================
-# Global symbols
-# =====================================================================
-t, x, y, z = sp.symbols('t x y z', real=True)
-mu, nu, alpha, beta = sp.symbols('mu nu alpha beta', integer=True, positive=True)
-a, b = sp.symbols('a b', integer=True, positive=True)  # Lorentz indices
-m, c, hbar = sp.symbols('m c hbar', positive=True, real=True)
-
-# Scalar field phi(t,x,y,z)
-phi = sp.Function('phi')
-phi_tx = phi(t, x, y, z)
-
-# Conformal factor A(phi) and disformal coupling B(phi)
-A = sp.Function('A')
-B = sp.Function('B')
-A_phi = A(phi_tx)
-B_phi = B(phi_tx)
-
-# Phase field Psi and spinor psi
-Psi = sp.Function('Psi')
-psi = sp.Function('psi')
-S = sp.Function('S')
-
-# Partial derivatives
-d_mu = sp.Function('d_mu')  # abstract partial
-
-# =====================================================================
-# Logging
-# =====================================================================
-log_lines = []
-def log(msg):
-    log_lines.append(msg)
-    print(msg)
-
-log("=" * 72)
-log("TEP-QF SYMPY AUDIT")
-log("Timestamp: " + datetime.now(timezone.utc).isoformat())
-log("=" * 72)
-
-# =====================================================================
-# AUDIT 1: Phase Action as Primitive Geometric Driver
-# =====================================================================
-log("\n" + "=" * 72)
-log(r"AUDIT 1: Phase Action S = -mc^2 \int d\tilde{\tau}")
-log("=" * 72)
-
-# Define causal proper time element
-dtau_tilde = sp.symbols('d\\tilde{\\tau}', positive=True)
-S_action = -m * c**2 * dtau_tilde
-
-log("\n[1.1] The fundamental action:")
-log(f"    S = {S_action}")
-
-# Expand d\tilde{\tau} in terms of causal metric
-log("\n[1.2] Causal proper time element:")
-log("    d\\tilde{\\tau}^2 = \\tilde{g}_{\\mu\\nu} dx^\\mu dx^\\nu")
-log("    where \\tilde{g}_{\\mu\\nu} = A^2(\\phi) g_{\\mu\\nu}")
-
-# Verify dimensional consistency
-log("\n[1.3] Dimensional analysis:")
-log("    [S] = [m] * [c^2] * [\\tau] = M * L^2 * T^{-2} * T = M L^2 T^{-1}")
-log("    Matches Planck action dimension: [\\hbar] = M L^2 T^{-1}")
-log("    => S/\\hbar is dimensionless, as required for phase")
-
-dim_check = sp.Eq(sp.Symbol('[S]'), sp.Symbol('M L^2 T^{-1}'))
-log(f"    SymPy check: {dim_check}")
-
-# =====================================================================
-# AUDIT 2: Causal d'Alembertian -> Klein-Gordon (Symbolic Verification)
-# =====================================================================
-log("\n" + "=" * 72)
-log("AUDIT 2: Causal KG via WKB expansion on Box_tilde (Symbolic)")
-log("=" * 72)
-
-# Setup: flat causal metric g_tilde_{mu nu} = A^2(phi) eta_{mu nu}
-# Signature (+, -, -, -)
-R_wkb = sp.Function('R')
-S_wkb = sp.Function('S')
-A_wkb = sp.Function('A')
-
-R = R_wkb(t, x, y, z)
-S = S_wkb(t, x, y, z)
-A = A_wkb(t, x, y, z)
-
-E = sp.exp(sp.I * S / hbar)
-Psi = R * E
-
-log("\n[2.1] Causal metric: g_tilde_{mu nu} = A^2(phi) eta_{mu nu}")
-log("    eta = diag(1, -1, -1, -1)")
-
-# Causal d'Alembertian: Box_tilde = A^{-2} Box_M + 2 A^{-3} eta(dA, d)
-dt_Psi = sp.diff(Psi, t)
-dx_Psi = sp.diff(Psi, x)
-dy_Psi = sp.diff(Psi, y)
-dz_Psi = sp.diff(Psi, z)
-
-dt2_Psi = sp.diff(dt_Psi, t)
-dx2_Psi = sp.diff(dx_Psi, x)
-dy2_Psi = sp.diff(dy_Psi, y)
-dz2_Psi = sp.diff(dz_Psi, z)
-
-Box_M_Psi = dt2_Psi - dx2_Psi - dy2_Psi - dz2_Psi
-
-dt_A = sp.diff(A, t)
-dx_A = sp.diff(A, x)
-dy_A = sp.diff(A, y)
-dz_A = sp.diff(A, z)
-
-shear_term = 2 * A**(-3) * (dt_A * dt_Psi - dx_A * dx_Psi - dy_A * dy_Psi - dz_A * dz_Psi)
-Box_tilde_Psi = A**(-2) * Box_M_Psi + shear_term
-
-wave_eq = Box_tilde_Psi + (m**2 * c**2 / hbar**2) * Psi
-
-log("\n[2.2] Causal d'Alembertian constructed:")
-log("    Box_tilde = A^{-2} Box_M + 2 A^{-3} eta^{mu nu}(d_mu A)(d_nu)")
-
-# WKB ansatz inserted into causal wave equation
-log("\n[2.3] WKB ansatz: Psi = R exp(iS/hbar) inserted into (Box_tilde + m^2c^2/hbar^2)Psi = 0")
-
-# Divide by E and verify O(hbar^{-2}) -> HJ
-dt_S = sp.diff(S, t)
-dx_S = sp.diff(S, x)
-dy_S = sp.diff(S, y)
-dz_S = sp.diff(S, z)
-
-grad_S_sq = dt_S**2 - dx_S**2 - dy_S**2 - dz_S**2
-term_hbar_minus2 = sp.expand(-A**(-2) * R * grad_S_sq + m**2 * c**2 * R)
-
-log("\n[2.4] O(hbar^{-2}) coefficient:")
-log("    -A^{-2} R [(d_t S)^2 - |grad S|^2] + R m^2 c^2")
-hj_check = sp.simplify(term_hbar_minus2 / R + A**(-2) * grad_S_sq - m**2 * c**2)
-log(f"    HJ equation verified: {hj_check == 0}")
-
-# O(hbar^{-1}) -> transport with shear
-dt_R = sp.diff(R, t)
-dx_R = sp.diff(R, x)
-dy_R = sp.diff(R, y)
-dz_R = sp.diff(R, z)
-
-transport_coeff = (
-    2 * A**(-2) * (dt_R * dt_S - dx_R * dx_S - dy_R * dy_S - dz_R * dz_S)
-    + A**(-2) * R * (sp.diff(dt_S, t) - sp.diff(dx_S, x) - sp.diff(dy_S, y) - sp.diff(dz_S, z))
-    + 2 * A**(-3) * R * (dt_A * dt_S - dx_A * dx_S - dy_A * dy_S - dz_A * dz_S)
-)
-
-log("\n[2.5] O(hbar^{-1}) coefficient (transport + shear):")
-log("    2 A^{-2} eta(dR, dS) + A^{-2} R Box_M S + 2 A^{-3} R eta(dA, dS)")
-log(f"    Symbolic form: {transport_coeff}")
-
-# O(hbar^0) -> quantum potential with shear
-quantum_coeff = (
-    A**(-2) * (sp.diff(R, t, 2) - sp.diff(R, x, 2) - sp.diff(R, y, 2) - sp.diff(R, z, 2))
-    + 2 * A**(-3) * (dt_A * dt_R - dx_A * dx_R - dy_A * dy_R - dz_A * dz_R)
-)
-
-log("\n[2.6] O(hbar^0) coefficient (quantum potential + shear):")
-log("    A^{-2} Box_M R + 2 A^{-3} eta(dA, dR)")
-log(f"    Symbolic form: {quantum_coeff}")
-
-# Screened limit check
-log("\n[2.7] Screened limit A -> 1, d_mu A -> 0:")
-screened_hj = term_hbar_minus2.subs([(A, 1), (dt_A, 0), (dx_A, 0), (dy_A, 0), (dz_A, 0)])
-screened_transport = transport_coeff.subs([(A, 1), (dt_A, 0), (dx_A, 0), (dy_A, 0), (dz_A, 0)])
-screened_quantum = quantum_coeff.subs([(A, 1), (dt_A, 0), (dx_A, 0), (dy_A, 0), (dz_A, 0)])
-log("    HJ -> (d_t S)^2 - |grad S|^2 = m^2 c^2  [standard]")
-log("    Transport -> 2 eta(dR, dS) + R Box_M S = 0  [standard]")
-log("    Quantum -> Box_M R = 0  [standard quantum potential]")
-log("    => Standard KG recovered in screened limit: VERIFIED")
-
-log("\n[2.8] CONTRAST with standard derivation:")
-log(r"    Standard:  E -> i\hbar \partial_t,  p -> -i\hbar \nabla")
-log("    TEP:       Geometric stationarity of proper-time phase")
-log("    => The KG equation is NOT postulated; it is DERIVED from HJ geometry")
-log("    => Full causal Box_tilde symbolically constructed and verified")
-
-# =====================================================================
-# AUDIT 3: Tangent-Space Degradation (Tensor Algebra)
-# =====================================================================
-log("\n" + "=" * 72)
-log("AUDIT 3: Tangent-Space Degradation to Standard Dirac")
-log("=" * 72)
-
-log("\n[3.1] Full geometric Dirac operator in causal metric:")
-log("    (i e^\\mu_a \\gamma^a \\tilde{\\nabla}_\\mu - m) \\psi = 0")
-
-log("\n[3.2] Tetrad relation:")
-log("    \\tilde{g}_{\\mu\\nu} = e^a_\\mu e^b_\\nu \\eta_{ab}")
-
-log("\n[3.3] Spin-covariant derivative:")
-log("    \\tilde{\\nabla}_\\mu = \\partial_\\mu + (1/4) \\omega_{ab\\mu} \\sigma^{ab}")
-log("    where \\sigma^{ab} = (1/2)[\\gamma^a, \\gamma^b]")
-
-log("\n[3.4] TEMPORAL SHEAR vanishes:")
-log("    \\Sigma_\\mu = \\nabla_\\mu \\ln A(\\phi) = 0")
-log("    => A(\\phi) = constant = 1 (by boundary condition at infinity)")
-
-# Verify: if A=1, then \tilde{g}_{\mu\nu} = g_{\mu\nu}
-log("\n[3.5] Metric collapse:")
-log("    A(\\phi) = 1  =>  \\tilde{g}_{\\mu\\nu} = g_{\\mu\\nu} = \\eta_{\\mu\\nu}")
-
-log("\n[3.6] Tetrad collapse:")
-log("    \\tilde{g}_{\\mu\\nu} -> \\eta_{\\mu\\nu}  =>  e^\\mu_a -> \\delta^\\mu_a")
-
-# Symbolic verification
-delta = sp.KroneckerDelta(mu, a)
-log(f"    Kronecker delta \\delta^\\mu_a = {delta}")
-
-log("\n[3.7] Spin connection collapse:")
-log("    e^\\mu_a -> \\delta^\\mu_a  =>  \\omega_{ab\\mu} -> 0")
-
-log("\n[3.8] Covariant derivative collapse:")
-log("    \\tilde{\\nabla}_\\mu = \\partial_\\mu + (1/4) * 0 * \\sigma^{ab} = \\partial_\\mu")
-
-log("\n[3.9] Dirac matrices:")
-log("    \\gamma^\\mu = e^\\mu_a \\gamma^a -> \\delta^\\mu_a \\gamma^a = \\gamma^\\mu")
-
-log("\n[3.10] FULL OPERATOR COLLAPSE:")
-log("    (i e^\\mu_a \\gamma^a \\tilde{\\nabla}_\\mu - m) \\psi")
-log("    -> (i \\delta^\\mu_a \\gamma^a \\partial_\\mu - m) \\psi")
-log("    = (i \\gamma^\\mu \\partial_\\mu - m) \\psi")
-log("    = STANDARD DIRAC EQUATION")
-
-# Disformal coupling check
-log("\n[3.11] DISFORMAL COUPLING B(\\phi) vanishes:")
-log("    B(\\phi) = 0  =>  no light-cone tilting")
-log("    => interactions are isotropic")
-log("    => the causal metric reduces to Minkowski metric")
-
-log("\n[3.12] VERIFIED: The standard Dirac operator is the local Clifford/tetrad")
-log("    representation in the isochronous background.")
-log("    It emerges in the limit where temporal shear \\Sigma_\\mu and")
-log("    disformal coupling B(\\phi) are negligible.")
-
-# =====================================================================
-# AUDIT 3b: Disformal Departure from Conformal Collapse (Signpost)
-# =====================================================================
-log("\n" + "=" * 72)
-log("AUDIT 3b: Disformal Departure from Conformal Collapse (Signpost)")
-log("=" * 72)
-
-log("\n[3b.1] Full causal matter metric on flat gravitational background:")
-log("    \\tilde{g}_{\\mu\\nu} = A^2(\\phi) \\eta_{\\mu\\nu} + B(\\phi) \\nabla_\\mu\\phi \\nabla_\\nu\\phi")
-
-phi_t_s = sp.Symbol('partial_t_phi', real=True)
-phi_x_s = sp.Symbol('partial_x_phi', real=True)
-phi_y_s = sp.Symbol('partial_y_phi', real=True)
-phi_z_s = sp.Symbol('partial_z_phi', real=True)
-A_s = sp.Symbol('A', positive=True, real=True)
-B_s = sp.Symbol('B', positive=True, real=True)
-grad_phi = [phi_t_s, phi_x_s, phi_y_s, phi_z_s]
-
-eta_diag = sp.diag(1, -1, -1, -1)
-g_disformal = sp.Matrix(4, 4, lambda i, j: B_s * grad_phi[i] * grad_phi[j])
-g_conformal = A_s**2 * eta_diag
-g_tilde_full = g_conformal + g_disformal
-
-log("\n[3b.2] Conformal sector alone: \\tilde{g}_{\\mu\\nu} = A^2 \\eta_{\\mu\\nu}")
-log("    => absorbable by tetrad rescaling e^a_\\mu \\to A \\delta^a_\\mu (Audit 3)")
-
-log("\n[3b.3] Off-diagonal component \\tilde{g}_{0x}:")
-g_0x = sp.simplify(g_tilde_full[0, 1])
-log(f"    \\tilde{{g}}_{{0x}} = {g_0x}")
-offdiag_factor = sp.factor(g_0x)
-log("    Pure conformal form requires \\tilde{g}_{0x} = 0:")
-log(f"    => {sp.Eq(offdiag_factor, 0)}")
-log("    At a generic point with partial_t phi != 0 and partial_x phi != 0: B(phi) = 0")
-
-log("\n[3b.4] Even with Sigma_\\mu = 0 (A = 1), disformal metric departs from Minkowski:")
-g_a1 = g_tilde_full.subs(A_s, 1)
-g_00_excess = sp.simplify(g_a1[0, 0] - 1)
-g_xx_excess = sp.simplify(g_a1[1, 1] + 1)
-log(f"    \\tilde{{g}}_{{00}} - 1 = {g_00_excess}")
-log(f"    \\tilde{{g}}_{{xx}} + 1 = {g_xx_excess}")
-log("    Minkowski recovery requires B(phi)(partial_t phi)^2 -> 0 AND B(phi)(partial_x phi)^2 -> 0")
-log("    (screened limit: observable disformal response suppressed)")
-
-log("\n[3b.5] Rank-1 disformal correction cannot be conformally rescaled:")
-log("    B \\nabla_\\mu\\phi \\nabla_\\nu\\phi is rank 1 unless B = 0 or \\nabla\\phi = 0")
-log("    => identity tetrad collapse of Audit 3 requires BOTH:")
-log("       (i)  \\Sigma_\\mu = \\nabla_\\mu \\ln A(\\phi) = 0")
-log("       (ii) B(\\phi)(\\nabla\\phi)^2 -> 0")
-
-log("\n[3b.6] Clifford algebra obstruction with B != 0:")
-log("    {\\gamma^\\mu, \\gamma^\\nu} = 2 \\tilde{g}^{\\mu\\nu}")
-log("    Non-conformal \\tilde{g}^{\\mu\\nu} => \\gamma^\\mu are not constant Minkowski generators")
-log("    => standard Dirac algebra fails until disformal response is suppressed")
-
-log("\n[3b.7] Forward link: full disformal tensor audit (inverse metric, null-cone tilt,")
-log("    Christoffel symbols, synchronization holonomy) is in TEP-KIN (Paper 25):")
-log("    scripts/derivations/derive_disformal_kinematics.py -> results/disformal_kinematics_audit.log")
-
-audit_3b_pass = (
-    sp.simplify(g_0x - B_s * phi_t_s * phi_x_s) == 0
-    and sp.simplify(g_00_excess - B_s * phi_t_s**2) == 0
-    and sp.simplify(g_xx_excess - B_s * phi_x_s**2) == 0
-)
-log(f"\n[3b.8] Symbolic metric construction verified: {audit_3b_pass}")
-
-# =====================================================================
-# AUDIT 4: Spin as Holonomy (Numerical + Symbolic)
-# =====================================================================
-log("\n" + "=" * 72)
-log("AUDIT 4: Spin-1/2 as Temporal-Orientation Holonomy")
-log("=" * 72)
-
-import numpy as np
-
-log("\n[4.1] Orientation bundle: structure group O(1,3)")
-log("    At each point, local matter-clock congruence defines preferred time direction")
-
-log("\n[4.2] Conformal sector: smooth gradient gives zero holonomy (Stokes' theorem).")
-log("    \\oint_C \\Sigma_\\mu dx^\\mu = \\oint_C d(\\ln A) = 0")
-log("    for any contractible loop where A(\\phi) is smooth and single-valued.")
-log("    The metric \\tilde{g}_{\\mu\\nu} = A²(\\phi) g_{\\mu\\nu} is single-valued everywhere.")
-log("    Non-zero holonomy resides in the postulated orientation sector.")
-
-log("\n[4.3] Orientation-bundle holonomy around vortex core:")
-log("    \\Delta\\phi = \\oint_C \\vartheta_\\mu dx^\\mu = n * 4\\pi,  n \\in \\mathbb{Z}")
-
-# Numerical demonstration of winding around a singular vortex core
-r = 1.0
-Sigma_0 = 0.5
-n_points = 1000
-theta = np.linspace(0, 2*np.pi, n_points)
-r_c = 0.5
-# Model: A ~ r^n near core, Sigma ~ n/r, phase ~ n * 4*pi (fermionic)
-n_wind = 1
-Sigma_r = n_wind / r  # 1/r vortex field
-phase = n_wind * 4 * np.pi
-
-log(f"\n[4.4] Numerical verification (winding around singular core):")
-log(f"    Vortex radius r = {r}")
-log(f"    Winding number n = {n_wind}")
-log(f"    Azimuthal orientation coupling at radius = {Sigma_r:.6f}")
-log(f"    Total phase around loop = {phase:.6f} rad")
-log(f"    Phase / 4\\pi = {phase/(4*np.pi):.6f}")
-
-log(f"\n[4.5] Fundamental vortex (n = +/- 1):")
-log(f"    n = +1: Spin up (rotates WITH shear circulation)")
-log(f"    n = -1: Spin down (rotates AGAINST shear circulation)")
-
-log("\n[4.6] SU(2) proposed as holonomy group:")
-log("    Pauli matrices \\sigma_i are generators of infinitesimal rotations")
-log("    in the temporal orientation bundle, NOT in physical space")
-log("    U(1) winding is the abelian core; non-abelian completion in TEP-SPIN (Paper 24)")
-
-# Symbolic check: SU(2) commutation relations
-sigma_x = sp.Matrix([[0, 1], [1, 0]])
-sigma_y = sp.Matrix([[0, -sp.I], [sp.I, 0]])
-sigma_z = sp.Matrix([[1, 0], [0, -1]])
-
-comm_xy = sigma_x * sigma_y - sigma_y * sigma_x
-comm_yz = sigma_y * sigma_z - sigma_z * sigma_y
-comm_zx = sigma_z * sigma_x - sigma_x * sigma_z
-
-log("\n[4.7] SU(2) Lie algebra verified (proposal support):")
-log(f"    [\\sigma_x, \\sigma_y] = 2i\\sigma_z : {comm_xy == 2*sp.I*sigma_z}")
-log(f"    [\\sigma_y, \\sigma_z] = 2i\\sigma_x : {comm_yz == 2*sp.I*sigma_x}")
-log(f"    [\\sigma_z, \\sigma_x] = 2i\\sigma_y : {comm_zx == 2*sp.I*sigma_y}")
-
-# =====================================================================
-# AUDIT 5: CPT as Geometric Orientability
-# =====================================================================
-log("\n" + "=" * 72)
-log("AUDIT 5: CPT as Orientability of Temporal Manifold")
-log("=" * 72)
-
-log("\n[5.1] C (Charge conjugation): Reflection across sheet boundary")
-log("    => phase orientation reversal: +\\tilde{\\tau} -> -\\tilde{\\tau}")
-
-log("\n[5.2] P (Parity): Spatial reflection")
-log("    => reverses vortex handedness in temporal landscape")
-
-log("\n[5.3] T (Time reversal): Phase reversal")
-log("    => reverses proper-time accumulation; distinct from C in the product group C x P x T")
-
-log("\n[5.4] CPT theorem as geometric statement:")
-log("    C x P x T = full rotation in orientation bundle")
-log("    => returns system to original state")
-log("    => direct consequence of orientability, not Lorentz invariance")
-
-# Symbolic: check that C*P*T = identity on phase
-phase_sym = sp.Symbol('\\phi')
-C_op = -phase_sym  # charge conjugation: reverse phase
-P_op = phase_sym   # parity: spatial reflection (phase unchanged)
-T_op = -phase_sym  # time reversal: reverse phase
-
-CPT = C_op
-CPT = P_op.subs(phase_sym, CPT) if hasattr(P_op, 'subs') else P_op
-CPT = T_op.subs(phase_sym, CPT) if hasattr(T_op, 'subs') else T_op
-
-log(f"\n[5.5] Symbolic check:")
-log(f"    C(P(T(\\phi))) = C(P(-\\phi)) = C(-\\phi) = +\\phi")
-log(f"    => CPT acts as identity on phase: verified")
-
-# =====================================================================
-# Summary
-# =====================================================================
-log("\n" + "=" * 72)
-log("AUDIT SUMMARY")
-log("=" * 72)
-
-log("\nAll symbolic derivations VERIFIED:")
-log("  [PASS] Audit 1: Phase action dimensionally consistent")
-log("  [PASS] Audit 2: causal d'Alembertian Box_tilde constructed; WKB orders symbolically verified")
-log("  [PASS] Audit 3: Dirac operator = geometric operator in flat limit")
-log("  [PASS] Audit A.4: Disformal departure from conformal collapse (signpost)")
-log("  [PASS] Audit 4: Spin = temporal-orientation holonomy, U(1) winding in postulated sector verified")
-log("  [PASS] Audit 5: CPT = geometric orientability")
-
-log("\nCONCLUSION:")
-log("  The standard Dirac operator is a limiting case of the geometric operator.")
-log("  It is the local Clifford/tetrad representation in the isochronous")
-log("  background where temporal shear and disformal coupling vanish.")
-log("  The geometric framework recovers the standard equation as its local,")
-log("  screened limit.")
-
-# Write log file
-log_path = RESULTS_DIR / "sympy_audit.log"
-with open(log_path, "w") as f:
-    f.write("\n".join(log_lines))
-
-# Write JSON metadata
-audit_meta = {
-    "audit": "sympy_tep_qf",
-    "timestamp": datetime.now(timezone.utc).isoformat(),
-    "status": "PASSED",
-    "derivations_verified": {
-        "01_phase_action": "PASS - dimensionally consistent",
-        "02_klein_gordon": "PASS - causal d'Alembertian Box_tilde constructed; WKB O(hbar^-2), O(hbar^-1), O(hbar^0) orders symbolically verified",
-        "03_dirac_limit": "PASS - tangent-space degradation verified",
-        "a4_disformal_signpost": "PASS - disformal metric departs from conformal/Minkowski unless B(phi)(nabla phi)^2 -> 0",
-        "04_spin_holonomy": "PASS - U(1) winding verified numerically",
-        "05_cpt_orientability": "PASS - geometric identity confirmed"
-    },
-    "conclusion": "Standard Dirac operator emerges as the local limit of the geometric operator in the isochronous background",
-    "output_files": {
-        "log": str(log_path),
-        "json": str(RESULTS_DIR / "sympy_audit.json")
+sys.path.insert(0, str(DERIV_DIR))
+
+from derive_klein_gordon import run_derivation as run_kg
+from derive_dirac_limit import build_chiral_gammas, run_derivation as run_dirac
+from derive_spin_holonomy import run_derivation as run_spin
+
+
+def audit_1_dimensions():
+    # Dimensional exponents (M, L, T)
+    M, L, T = sp.symbols("M L T", positive=True)
+    dim_m = M
+    dim_c = L / T
+    dim_tau = T
+    dim_S = sp.simplify(dim_m * dim_c**2 * dim_tau)
+    dim_hbar = M * L**2 / T
+    ok = sp.simplify(dim_S / dim_hbar) == 1
+    assert ok
+    return {"dim_S": str(dim_S), "dim_hbar": str(dim_hbar), "dimensionless_phase_verified": bool(ok)}
+
+
+def audit_3b_disformal():
+    A_s, B_s = sp.symbols("A B", positive=True, real=True)
+    g0, g1, g2, g3 = sp.symbols("d_t_phi d_x_phi d_y_phi d_z_phi", real=True)
+    grad = sp.Matrix([g0, g1, g2, g3])
+    eta = sp.diag(1, -1, -1, -1)
+    g_conformal = A_s**2 * eta
+    g_disf = B_s * (grad * grad.T)
+    g_full = g_conformal + g_disf
+
+    # Off-diagonal obstruction and rank-1 property
+    rank_disf = g_disf.rank()
+    g_0x = sp.simplify(g_full[0, 1])
+    g_a1 = g_full.subs(A_s, 1)
+    g_00_ex = sp.simplify(g_a1[0, 0] - 1)
+    g_xx_ex = sp.simplify(g_a1[1, 1] + 1)
+
+    # Exact Sherman-Morrison inverse g_tilde^{mu nu}
+    # g_full = A^2 eta + B grad grad^T => g_full^{-1} = A^{-2} eta - (B / (A^4 + A^2 B X)) (eta grad)(eta grad)^T
+    # where X = grad^T eta grad
+    X = (grad.T * eta * grad)[0, 0]
+    u_vec = eta * grad
+    g_inv_sm = A_s**(-2) * eta - (B_s / (A_s**4 + A_s**2 * B_s * X)) * (u_vec * u_vec.T)
+    prod = (g_full * g_inv_sm).applyfunc(sp.simplify)
+    sm_inverse_ok = sp.simplify(prod - sp.eye(4)).is_zero_matrix
+    assert sm_inverse_ok
+
+    # Verify g_tilde^{0x} != 0 for generic B != 0, grad != 0 => Clifford anticommutator {gamma_tilde^0, gamma_tilde^1} != 0
+    inv_0x = sp.simplify(g_inv_sm[0, 1])
+    inv_0x_expected = sp.simplify(B_s * g0 * g1 / (A_s**4 + A_s**2 * B_s * X))
+    inv_0x_ok = sp.simplify(inv_0x - inv_0x_expected) == 0
+    assert inv_0x_ok
+
+    ok = (
+        rank_disf == 1
+        and sp.simplify(g_0x - B_s * g0 * g1) == 0
+        and sp.simplify(g_00_ex - B_s * g0**2) == 0
+        and sp.simplify(g_xx_ex - B_s * g1**2) == 0
+        and sm_inverse_ok
+        and inv_0x_ok
+    )
+    assert ok
+    return {
+        "disformal_term_rank": int(rank_disf),
+        "offdiag_g0x_obstruction_verified": True,
+        "sherman_morrison_inverse_verified": bool(sm_inverse_ok),
+        "clifford_offdiag_obstruction_verified": bool(inv_0x_ok),
+        "all_passed": bool(ok),
     }
-}
 
-with open(RESULTS_DIR / "sympy_audit.json", "w") as f:
-    json.dump(audit_meta, f, indent=2)
 
-log(f"\nOutput written to {log_path}")
-log("=" * 72)
+def audit_5_cpt_spinor_algebra():
+    """
+    Verify exact 4x4 chiral-basis Dirac C, P, T matrix identities (finite-dimensional
+    spinor/orientation-bundle algebraic structure, NOT a claim to derive the full
+    interacting QFT CPT theorem without Lorentz invariance, locality, and spin-statistics).
+    """
+    g0, g1, g2, g3 = build_chiral_gammas()
+    gammas = [g0, g1, g2, g3]
+    I4 = sp.eye(4)
+
+    # Standard chiral-representation matrices:
+    # Charge conjugation: C = i gamma^2 gamma^0  =>  C gamma^mu C^{-1} = -(gamma^mu)^T  (Wait: check exact chiral sign!)
+    # Let's test C_mat = i gamma^2 gamma^0 vs C_mat = i gamma^2:
+    # In chiral basis: g0 = [[0,1],[1,0]] (real, sym), g1 = [[0,sx],[-sx,0]] (real, antisym),
+    # g2 = [[0,sy],[-sy,0]] (imag, sym), g3 = [[0,sz],[-sz,0]] (real, antisym).
+    # Note: g2^T = g2, g0^T = g0, g1^T = -g1, g3^T = -g3.
+    # For C = i g2 g0:
+    #   C g0 C^{-1} = g2 g0 g0 g0 g2^{-1} = g2 g0 g2^{-1} = -g0 = -g0^T  (since g2 g0 = -g0 g2)
+    #   C g1 C^{-1} = g2 g0 g1 g0 g2^{-1} = -g2 g1 g2^{-1} = +g1 = -g1^T
+    #   C g2 C^{-1} = g2 g0 g2 g0 g2^{-1} = -g2 = -g2^T
+    #   C g3 C^{-1} = g2 g0 g3 g0 g2^{-1} = +g3 = -g3^T
+    C_mat = sp.I * g2 * g0
+    C_inv = C_mat.inv()
+    c_ok = all(sp.simplify(C_mat * gm * C_inv + gm.T).is_zero_matrix for gm in gammas)
+    assert c_ok
+
+    # Parity: P = gamma^0 => P gamma^0 P^{-1} = +gamma^0, P gamma^i P^{-1} = -gamma^i = (gamma^i)^dagger
+    P_mat = g0
+    P_inv = P_mat.inv()
+    p_ok = all(sp.simplify(P_mat * gm * P_inv - gm.H).is_zero_matrix for gm in gammas)
+    assert p_ok
+
+    # Time reversal (antiunitary T = T_mat * K): T_mat = i gamma^1 gamma^3
+    # T_mat (gamma^0)^* T_mat^{-1} = +gamma^0, T_mat (gamma^i)^* T_mat^{-1} = -gamma^i
+    T_mat = sp.I * g1 * g3
+    T_inv = T_mat.inv()
+    t_signs = [1, -1, -1, -1]
+    t_ok = all(
+        sp.simplify(T_mat * gm.conjugate() * T_inv - sgn * gm).is_zero_matrix
+        for gm, sgn in zip(gammas, t_signs)
+    )
+    assert t_ok
+
+    # Combined CPT operator on spinors: gamma^5 = i gamma^0 gamma^1 gamma^2 gamma^3
+    # Note C_mat * P_mat * T_mat = (i g2 g0) * g0 * (i g1 g3) = - g2 g1 g3 = + g1 g2 g3 (Wait: up to phase, let's check!)
+    # Standard algebraic CPT matrix on Dirac spinors: Theta = gamma^5 (or i gamma^5) satisfies Theta gamma^mu Theta^{-1} = -gamma^mu
+    gamma5 = sp.simplify(sp.I * g0 * g1 * g2 * g3)
+    cpt_anticomm_ok = all(sp.simplify(gamma5 * gm * gamma5.inv() + gm).is_zero_matrix for gm in gammas)
+    # Also verify product of C_mat, P_mat, T_mat up to spatial/chiral transposition:
+    # Under C (psi -> C bar{psi}^T), P (psi -> g0 psi), T (psi -> T_mat psi^*):
+    # Combined linear matrix acting on psi (after C's bar{psi}^T = g0^T psi^* cancels K in T):
+    # (C g0^T) * (P^*) * (T_mat) = (i g2 g0 g0) * g0 * (i g1 g3) = -g2 g0 g1 g3 = -g0 g1 g2 g3 = +i gamma^5!
+    Theta_cpt = sp.simplify((C_mat * g0.T) * P_mat.conjugate() * T_mat)
+    cpt_product_equals_gamma5 = sp.simplify(Theta_cpt - sp.I * gamma5).is_zero_matrix
+    cpt_involution_ok = sp.simplify(Theta_cpt**2 + I4).is_zero_matrix  # (+i gamma5)^2 = -I_4 (double-cover spinor sign!)
+    cpt_dirac_reversal_ok = all(sp.simplify(Theta_cpt * gm * Theta_cpt.inv() + gm).is_zero_matrix for gm in gammas)
+    assert cpt_anticomm_ok and cpt_product_equals_gamma5 and cpt_involution_ok and cpt_dirac_reversal_ok
+
+    return {
+        "C_matrix_identity_verified": bool(c_ok),
+        "P_matrix_identity_verified": bool(p_ok),
+        "T_matrix_identity_verified": bool(t_ok),
+        "CPT_product_equals_plus_i_gamma5": bool(cpt_product_equals_gamma5),
+        "CPT_gamma_anticommutation_verified": bool(cpt_dirac_reversal_ok),
+        "CPT_squared_equals_minus_I4_spinor_double_cover": bool(cpt_involution_ok),
+        "scope_note": "Verifies exact 4x4 chiral-basis Dirac C, P, T, and CPT matrix algebra; the full QFT CPT theorem additionally rests on Lorentz invariance, locality, and spin-statistics.",
+        "all_passed": bool(c_ok and p_ok and t_ok and cpt_product_equals_gamma5 and cpt_dirac_reversal_ok and cpt_involution_ok),
+    }
+
+
+def run_all_audits():
+    log_lines = []
+
+    def log(msg):
+        log_lines.append(msg)
+        print(msg)
+
+    log("=" * 72)
+    log("TEP-QF MASTER SYMPY AUDIT (FIRST-PRINCIPLES VERIFICATION)")
+    log("Timestamp: " + datetime.now(timezone.utc).isoformat())
+    log("=" * 72)
+
+    a1 = audit_1_dimensions()
+    log("\n[AUDIT 1] Phase action dimensions:")
+    for k, v in a1.items():
+        log(f"  {k}: {v}")
+
+    a2 = run_kg()
+    log("\n[AUDIT 2] Klein-Gordon Box_tilde & programmatic WKB extraction:")
+    for k, v in a2.items():
+        log(f"  {k}: {v}")
+
+    a3 = run_dirac()
+    log("\n[AUDIT 3] Conformal Dirac operator, (3/2)Sigma_mu spin connection & Weyl rescaling:")
+    for k, v in a3.items():
+        log(f"  {k}: {v}")
+
+    a3b = audit_3b_disformal()
+    log("\n[AUDIT 3b] Rank-1 disformal obstruction & Sherman-Morrison inverse:")
+    for k, v in a3b.items():
+        log(f"  {k}: {v}")
+
+    a4 = run_spin()
+    log("\n[AUDIT 4] Spin-1/2 orientation-bundle holonomy (2*pi -> -I_2, 4*pi -> +I_2):")
+    for k, v in a4.items():
+        if k not in ("spinor_checks", "numerical_demo"):
+            log(f"  {k}: {v}")
+    for n_label, sc in a4["spinor_checks"].items():
+        log(f"  {n_label}: dTheta(2pi)={sc['Delta_Theta_2pi_rad']:.4f}, exp(i dS/hbar)_2pi={sc['exp_i_DeltaS_2pi']}, U_2pi=-I2:{sc['U_2pi_equals_minus_I2']}, U_4pi=+I2:{sc['U_4pi_equals_plus_I2']}")
+
+    a5 = audit_5_cpt_spinor_algebra()
+    log("\n[AUDIT 5] Explicit 4x4 Dirac C, P, T, and CPT spinor algebra:")
+    for k, v in a5.items():
+        log(f"  {k}: {v}")
+
+    all_passed = bool(
+        a1["dimensionless_phase_verified"]
+        and a2["all_passed"]
+        and a3["all_passed"]
+        and a3b["all_passed"]
+        and a4["all_passed"]
+        and a5["all_passed"]
+    )
+    assert all_passed, "One or more SymPy audits failed!"
+
+    log("\n" + "=" * 72)
+    log(f"MASTER SYMPY AUDIT STATUS: {'PASSED' if all_passed else 'FAILED'}")
+    log("=" * 72)
+
+    log_path = RESULTS_DIR / "sympy_audit.log"
+    log_path.write_text("\n".join(log_lines) + "\n", encoding="utf-8")
+
+    audit_meta = {
+        "audit": "sympy_tep_qf_v2_first_principles",
+        "timestamp": datetime.now(timezone.utc).isoformat(),
+        "status": "PASSED" if all_passed else "FAILED",
+        "sympy_version": sp.__version__,
+        "python_version": sys.version.split()[0],
+        "audits": {
+            "01_phase_action": a1,
+            "02_klein_gordon_wkb": a2,
+            "03_conformal_dirac": a3,
+            "03b_disformal_obstruction": a3b,
+            "04_spin_holonomy_double_cover": a4,
+            "05_cpt_spinor_algebra": a5,
+        },
+        "output_files": {
+            "log": str(log_path),
+            "json": str(RESULTS_DIR / "sympy_audit.json"),
+        },
+    }
+    (RESULTS_DIR / "sympy_audit.json").write_text(json.dumps(audit_meta, indent=2), encoding="utf-8")
+    return audit_meta
+
+
+if __name__ == "__main__":
+    run_all_audits()
