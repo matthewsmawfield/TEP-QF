@@ -5,8 +5,8 @@
 ![The Dirac Limit of Dynamical Proper Time](site/public/image.webp)
 
 **Author:** Matthew Lukin Smawfield  
-**Version:** v0.5 (Qatar)  
-**First published:** 12 June 2026 · **Last updated:** 15 December 2026
+**Version:** v0.6 (Qatar)  
+**First published:** 12 June 2026 · **Last updated:** 27 December 2026
 **Status:** Preprint  
 **DOI:** [10.5281/zenodo.20572697](https://doi.org/10.5281/zenodo.20572697)  
 **Website:** [https://mlsmawfield.com/tep/qf/](https://mlsmawfield.com/tep/qf/)  
@@ -90,7 +90,7 @@ The current findings, numerical results and comparison assumptions are reported 
   journal={Zenodo},
   year={2026},
   doi={10.5281/zenodo.20572697},
-  note={Preprint v0.5 (Qatar)}
+  note={Preprint v0.6 (Qatar)}
 }
 ```
 

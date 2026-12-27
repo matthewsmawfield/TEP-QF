@@ -47,7 +47,12 @@ def run_derivation():
     A = sp.Function("A")(t, x, y, z)
     Sigma = [sp.diff(A, c_i) / A for c_i in coords]  # Sigma_mu = d_mu ln A
 
+    # Signature-conversion bridge to corpus canonical (-,+,+,+) (East Coast):
+    # Chiral Dirac spinors use standard West-Coast eta_W = diag(+1,-1,-1,-1) so that
+    # {gamma^a, gamma^b} = 2 eta_W^{ab} I_4. Under eta_E = -eta_W (with gamma_E = i gamma_W),
+    # the conformal Christoffel symbols and Weyl-rescaled Dirac equation are invariant.
     eta = sp.diag(1, -1, -1, -1)
+    assert sp.simplify(eta + sp.diag(-1, 1, 1, 1)).is_zero_matrix
     I4 = sp.eye(4)
     gammas = build_chiral_gammas()  # gamma^a (contravariant Lorentz index)
 
@@ -188,6 +193,83 @@ def run_derivation():
     flat_limit_ok = sp.simplify(D_screened - D_flat).is_zero_matrix
     assert omega_vanishes_ok and flat_limit_ok
 
+    # 8. Exact static diagonal reciprocal (sigma=1) Dirac operator verification:
+    #    For general static ds^2 = V(x)^2 dt^2 - W(x)^2 dx^2 in (+,-,-,-),
+    #    the Fock-Ivanenko spin connection contraction is i W^{-1} gamma^i (1/2 d_i ln V + d_i ln W),
+    #    giving +i (3/2) A^{-1} gamma^i Sigma_i for isotropic V=W=A and
+    #    -i (1/2) A gamma^i Sigma_i for canonical reciprocal V=A, W=A^{-1}.
+    V_s = sp.Function("V_s")(x, y, z)
+    W_s = sp.Function("W_s")(x, y, z)
+    A_s = sp.Function("A_s")(x, y, z)
+    g_st = sp.diag(V_s**2, -W_s**2, -W_s**2, -W_s**2)
+    g_st_inv = g_st.inv()
+    e_st_dn = sp.diag(V_s, W_s, W_s, W_s)
+    e_st_up = sp.diag(1 / V_s, 1 / W_s, 1 / W_s, 1 / W_s)
+    Chr_st = [
+        [
+            [
+                sp.simplify(
+                    sp.Rational(1, 2)
+                    * sum(
+                        g_st_inv[lam, sig]
+                        * (
+                            sp.diff(g_st[nu, sig], coords[mu])
+                            + sp.diff(g_st[mu, sig], coords[nu])
+                            - sp.diff(g_st[mu, nu], coords[sig])
+                        )
+                        for sig in range(4)
+                    )
+                )
+                for nu in range(4)
+            ]
+            for mu in range(4)
+        ]
+        for lam in range(4)
+    ]
+    om_st = [[[sp.Integer(0) for _ in range(4)] for _ in range(4)] for _ in range(4)]
+    for a in range(4):
+        for b in range(4):
+            for mu in range(4):
+                val = sp.Integer(0)
+                for c_idx in range(4):
+                    if eta[a, c_idx] == 0:
+                        continue
+                    term = sp.Integer(0)
+                    for nu in range(4):
+                        cov_d_e = sp.diff(e_st_up[nu, b], coords[mu])
+                        for lam in range(4):
+                            cov_d_e += Chr_st[nu][mu][lam] * e_st_up[lam, b]
+                        term += e_st_dn[c_idx, nu] * cov_d_e
+                    val += eta[a, c_idx] * term
+                om_st[a][b][mu] = sp.simplify(val)
+    conn_st = sp.zeros(4)
+    for mu in range(4):
+        G_mu = sp.zeros(4)
+        for a in range(4):
+            for b in range(4):
+                if om_st[a][b][mu] != 0:
+                    sigma_ab = sp.Rational(1, 2) * (gammas[a] * gammas[b] - gammas[b] * gammas[a])
+                    G_mu += sp.Rational(1, 4) * om_st[a][b][mu] * sigma_ab
+        for a in range(4):
+            if e_st_up[mu, a] != 0:
+                conn_st += sp.I * e_st_up[mu, a] * gammas[a] * G_mu
+    conn_st = sp.simplify(conn_st)
+
+    exp_st_general = sp.zeros(4)
+    for i in range(1, 4):
+        exp_st_general += sp.I * (1 / W_s) * gammas[i] * (
+            sp.Rational(1, 2) * sp.diff(V_s, coords[i]) / V_s + sp.diff(W_s, coords[i]) / W_s
+        )
+    static_general_ok = sp.simplify(conn_st - exp_st_general).is_zero_matrix
+
+    # Canonical sigma=1 reciprocal branch V = A_s, W = 1 / A_s:
+    conn_rec = conn_st.subs({V_s: A_s, W_s: 1 / A_s}).applyfunc(lambda expr: sp.simplify(expr.doit()))
+    exp_rec = sp.zeros(4)
+    for i in range(1, 4):
+        exp_rec += sp.I * A_s * gammas[i] * (-sp.Rational(1, 2) * sp.diff(A_s, coords[i]) / A_s)
+    reciprocal_dirac_minus_half_ok = (conn_rec - exp_rec).applyfunc(sp.simplify).is_zero_matrix
+    assert static_general_ok and reciprocal_dirac_minus_half_ok
+
     return {
         "flat_clifford_algebra_verified": bool(flat_clifford_ok),
         "curved_clifford_algebra_verified": bool(curved_clifford_ok),
@@ -197,6 +279,8 @@ def run_derivation():
         "conformal_dirac_three_halves_sigma_verified": bool(three_halves_identity_ok),
         "weyl_rescaling_A52_Dtilde_Am32_chi_verified": bool(weyl_rescaling_ok),
         "screened_limit_omega_zero_and_flat_dirac_verified": bool(omega_vanishes_ok and flat_limit_ok),
+        "static_diagonal_spin_connection_formula_verified": bool(static_general_ok),
+        "reciprocal_sigma1_dirac_minus_half_sigma_verified": bool(reciprocal_dirac_minus_half_ok),
         "all_passed": bool(
             flat_clifford_ok
             and curved_clifford_ok
@@ -207,6 +291,8 @@ def run_derivation():
             and weyl_rescaling_ok
             and omega_vanishes_ok
             and flat_limit_ok
+            and static_general_ok
+            and reciprocal_dirac_minus_half_ok
         ),
     }
 
@@ -240,6 +326,16 @@ so the conformal Dirac operator is $\tilde{D}\psi = i A^{-1}\gamma^\mu(\partial_
 A^{5/2}\tilde{D}(A^{-3/2}\chi) = i\gamma^\mu\partial_\mu\chi - m A\chi.
 \]
 In the screened limit $A \to 1$, $\Sigma_\mu \to 0$, the spin connection vanishes identically and $\tilde{D}\psi \to (i\gamma^\mu\partial_\mu - m)\psi = 0$.
+
+\subsection*{Static Diagonal and Canonical $\sigma=1$ Reciprocal Dirac Operator}
+For a general static diagonal metric $d\tilde{s}^2 = V(\mathbf{x})^2\,dt^2 - W(\mathbf{x})^2\,d\mathbf{x}^2$ in signature $(+,-,-,-)$ with tetrad $\tilde{e}^0{}_0 = V$, $\tilde{e}^a{}_i = W\delta^a_i$, exact symbolic evaluation of the Fock--Ivanenko spin connection contraction yields
+\[
+i\tilde{e}_a^\mu \gamma^a \Gamma_\mu = i W^{-1} \gamma^i \!\left(\frac{1}{2}\partial_i \ln V + \partial_i \ln W\right).
+\]
+This general formula reproduces $+i\tfrac{3}{2}A^{-1}\gamma^i\Sigma_i$ on the isotropic conformal subclass ($V = W = A$) and evaluates on the canonical $\sigma = 1$ area-reciprocal branch ($V = A_{\rm loc}$, $W = A_{\rm loc}^{-1}$) to $-i\tfrac{1}{2}A_{\rm loc}\gamma^i\Sigma_i$, giving the exact reciprocal Dirac equation
+\[
+\left[i A_{\rm loc}^{-1}\gamma^0\partial_t + i A_{\rm loc}\gamma^i\!\left(\partial_i - \frac{1}{2}\Sigma_i\right) - m\right]\psi = 0, \qquad \Sigma_i \equiv \partial_i\ln A_{\rm loc}.
+\]
 \end{document}
 """
     (results_dir / "derivation_02_dirac_limit.tex").write_text(tex, encoding="utf-8")

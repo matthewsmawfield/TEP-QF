@@ -31,6 +31,8 @@ def test_conformal_dirac_three_halves_sigma_and_weyl_rescaling():
     assert res["conformal_dirac_three_halves_sigma_verified"] is True
     assert res["weyl_rescaling_A52_Dtilde_Am32_chi_verified"] is True
     assert res["screened_limit_omega_zero_and_flat_dirac_verified"] is True
+    assert res["static_diagonal_spin_connection_formula_verified"] is True
+    assert res["reciprocal_sigma1_dirac_minus_half_sigma_verified"] is True
 
 
 def test_spin_half_double_cover_has_no_4pi_double_counting():

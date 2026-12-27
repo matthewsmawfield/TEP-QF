@@ -82,7 +82,7 @@ In the following derivation <em>c = &hbar; = 1</em> is set; dimensional factors 
 The phase field <em>&Psi;</em> is a complex scalar field propagating on the causal manifold with metric <em>g&#771;<sub>&mu;&nu;</sub></em>. The covariant, second-order Lagrangian for a massive scalar field that reduces to the standard Klein-Gordon Lagrangian in the flat limit is:
 </p>
 <p class="equation">
-L = &#189; ( g&#771;<sup>&mu;&nu;</sup> &part;<sub>&mu;</sub>&Psi;<sup>*</sup> &part;<sub>&nu;</sub>&Psi; &minus; m<sup>2</sup> |&Psi;|<sup>2</sup> )
+L = &#189; (g&#771;<sup>&mu;&nu;</sup> &part;<sub>&mu;</sub>&Psi;<sup>*</sup> &part;<sub>&nu;</sub>&Psi; &minus; m<sup>2</sup> |&Psi;|<sup>2</sup> )
 </p>
 <p>
 The metric tensor <em>g&#771;<sup>&mu;&nu;</sup></em> raises indices; the inverse metric is <em>g&#771;<sup>&mu;&nu;</sup> = A<sup>&minus;2</sup>(&phi;) g<sup>&mu;&nu;</sup></em>. The bare mass parameter <em>m</em> enters here because it is the only dimensionful parameter available from the primitive action <em>S = &minus;mc<sup>2</sup> &int; d&tau;&#771;</em>. This Lagrangian follows directly from the causal metric <em>g&#771;<sub>&mu;&nu;</sub></em> via minimal coupling; its form is fixed by the geometric structure established in Section 2.1. The linear structure of the resulting wave equation follows from the stationarity condition on this action, exactly as in standard field theory, but now formulated in the causal geometry.
@@ -93,7 +93,7 @@ The metric tensor <em>g&#771;<sup>&mu;&nu;</sup></em> raises indices; the invers
 Varying the action <em>S = &int; L &radic;&minus;g&#771; d<sup>4</sup>x</em> with respect to <em>&Psi;<sup>*</sup></em> gives:
 </p>
 <p class="equation">
-&part;<sub>&mu;</sub> ( &radic;&minus;g&#771; g&#771;<sup>&mu;&nu;</sup> &part;<sub>&nu;</sub>&Psi; ) &minus; &radic;&minus;g&#771; m<sup>2</sup> &Psi; = 0
+&part;<sub>&mu;</sub> (&radic;&minus;g&#771; g&#771;<sup>&mu;&nu;</sup> &part;<sub>&nu;</sub>&Psi; ) + &radic;&minus;g&#771; m<sup>2</sup> &Psi; = 0
 </p>
 <p>
 Dividing by <em>&radic;&minus;g&#771;</em> yields the causal d'Alembertian form:
@@ -102,7 +102,7 @@ Dividing by <em>&radic;&minus;g&#771;</em> yields the causal d'Alembertian form:
 &#9633;&#771; &Psi; + m<sup>2</sup> &Psi; = 0
 </p>
 <p>
-where <em>&#9633;&#771; = (1 / &radic;&minus;g&#771;) &part;<sub>&mu;</sub>( &radic;&minus;g&#771; g&#771;<sup>&mu;&nu;</sup> &part;<sub>&nu;</sub> )</em> is the d'Alembertian operator constructed from the causal metric <em>g&#771;<sub>&mu;&nu;</sub></em>.
+where <em>&#9633;&#771; = (1 / &radic;&minus;g&#771;) &part;<sub>&mu;</sub>(&radic;&minus;g&#771; g&#771;<sup>&mu;&nu;</sup> &part;<sub>&nu;</sub> )</em> is the d'Alembertian operator constructed from the causal metric <em>g&#771;<sub>&mu;&nu;</sub></em>.
 </p>
 
 <h4>Step 3: Connection to the Hamilton-Jacobi equation via WKB / eikonal expansion.</h4>
@@ -110,7 +110,7 @@ where <em>&#9633;&#771; = (1 / &radic;&minus;g&#771;) &part;<sub>&mu;</sub>( &ra
 To verify that this linear wave equation is consistent with the classical Hamilton-Jacobi equation derived in Section 2.3, insert the WKB / eikonal ansatz:
 </p>
 <p class="equation">
-&Psi; = R e<sup>iS/&hbar;</sup> ,   R, S &isin; &#8477;
+&Psi; = R e<sup>iS/&hbar;</sup> , R, S &isin; &#8477;
 </p>
 <p>
 Substituting into <em>(&#9633;&#771; + m<sup>2</sup>) &Psi; = 0</em> and dividing by <em>e<sup>iS/&hbar;</sup></em> yields an equation that can be organised by powers of <em>&hbar;</em>. Before collecting orders, recall the exact decomposition of the causal d'Alembertian established in Step 2. With <em>g&#771;<sub>&mu;&nu;</sub> = A<sup>2</sup>(&phi;) &eta;<sub>&mu;&nu;</sub></em> in the flat-background limit,

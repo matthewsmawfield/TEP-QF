@@ -1,4 +1,5 @@
-v0.5 (Qatar) — 15 December 2026 — Screened Dirac-operator tangent-frame limit and symbolic mass-shift floor derivation
+v0.6 (Qatar) — 27 December 2026 — Canonical reciprocal Dirac operator, signature-bridge verification, and topological refinement
 
-- Derived the curved-to-flat-space Dirac-operator limit and symbolic mass-shift floor as the screened tangent-frame realization of dynamical proper-time quantum phase transport
-- Aligned quantum-foundations terminology with the standalone chronometric formulation and synchronized companion citation versions
+- Derived the exact Fock-Ivanenko spin connection on Paper 0's canonical sigma = +1 reciprocal foliation (-1/2 Sigma_i) and symbolically verified the East/West metric signature-reversal bridge alongside the Klein-Gordon Euler-Lagrange sign correction.
+- Refined the spin-1/2 topological protection argument to the orientation-bundle fundamental group pi_1(SO(3)) = Z_2 over finite Compton-core exterior contours.
+- Aligned the reproducibility directory listing with all verified local derivation and symbolic-audit artifacts and standardized numbered equation boxes throughout.

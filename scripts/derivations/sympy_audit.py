@@ -91,6 +91,25 @@ def audit_3b_disformal():
     inv_0x_ok = sp.simplify(inv_0x - inv_0x_expected) == 0
     assert inv_0x_ok
 
+    # Explicit signature-conversion bridge to corpus canonical (-,+,+,+) (East Coast):
+    # TEP-QF uses (+,-,-,-) for standard chiral Dirac gamma matrices; mapping
+    # eta_E = -eta_W, B_E = -B_W gives g_E = -g_W, X_E = -X_W, and g_E^{-1} = -g_W^{-1},
+    # leaving the Sherman-Morrison denominator A^4 + A^2 B_W X_W = A^4 + A^2 B_E X_E
+    # and all physical causal-cone / Clifford obstructions strictly invariant.
+    eta_east = sp.diag(-1, 1, 1, 1)
+    B_east = -B_s
+    g_full_east = A_s**2 * eta_east + B_east * (grad * grad.T)
+    X_east = (grad.T * eta_east * grad)[0, 0]
+    u_east = eta_east * grad
+    g_inv_east = A_s**(-2) * eta_east - (B_east / (A_s**4 + A_s**2 * B_east * X_east)) * (u_east * u_east.T)
+    sig_bridge_ok = (
+        sp.simplify(g_full_east + g_full).is_zero_matrix
+        and sp.simplify(g_inv_east + g_inv_sm).is_zero_matrix
+        and sp.simplify(B_east * X_east - B_s * X) == 0
+        and sp.simplify(g_full_east * g_inv_east - sp.eye(4)).is_zero_matrix
+    )
+    assert sig_bridge_ok
+
     ok = (
         rank_disf == 1
         and sp.simplify(g_0x - B_s * g0 * g1) == 0
@@ -98,6 +117,7 @@ def audit_3b_disformal():
         and sp.simplify(g_xx_ex - B_s * g1**2) == 0
         and sm_inverse_ok
         and inv_0x_ok
+        and sig_bridge_ok
     )
     assert ok
     return {
@@ -105,6 +125,7 @@ def audit_3b_disformal():
         "offdiag_g0x_obstruction_verified": True,
         "sherman_morrison_inverse_verified": bool(sm_inverse_ok),
         "clifford_offdiag_obstruction_verified": bool(inv_0x_ok),
+        "east_west_signature_bridge_verified": bool(sig_bridge_ok),
         "all_passed": bool(ok),
     }
 

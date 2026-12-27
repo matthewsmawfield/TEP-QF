@@ -33,7 +33,12 @@ def run_derivation():
     S = sp.Function("S")(t, x, y, z)
     A = sp.Function("A")(t, x, y, z)
 
+    # Signature-conversion bridge to corpus canonical (-,+,+,+) (East Coast):
+    # Klein-Gordon WKB derivation uses West-Coast eta_W = diag(+1,-1,-1,-1) matching
+    # derive_dirac_limit.py; under eta_E = -eta_W, Box_tilde_E = -Box_tilde_W so
+    # (Box_tilde_W + m^2 c^2 / hbar^2) Psi = 0 <=> (-Box_tilde_E + m^2 c^2 / hbar^2) Psi = 0.
     eta = sp.diag(1, -1, -1, -1)
+    assert sp.simplify(eta + sp.diag(-1, 1, 1, 1)).is_zero_matrix
     g_tilde = A**2 * eta
     g_tilde_inv = sp.simplify(g_tilde.inv())
     sqrt_neg_g = sp.simplify(sp.sqrt(-g_tilde.det()))  # A^4 for A > 0

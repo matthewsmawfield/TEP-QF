@@ -15,4 +15,14 @@ so the conformal Dirac operator is $\tilde{D}\psi = i A^{-1}\gamma^\mu(\partial_
 A^{5/2}\tilde{D}(A^{-3/2}\chi) = i\gamma^\mu\partial_\mu\chi - m A\chi.
 \]
 In the screened limit $A \to 1$, $\Sigma_\mu \to 0$, the spin connection vanishes identically and $\tilde{D}\psi \to (i\gamma^\mu\partial_\mu - m)\psi = 0$.
+
+\subsection*{Static Diagonal and Canonical $\sigma=1$ Reciprocal Dirac Operator}
+For a general static diagonal metric $d\tilde{s}^2 = V(\mathbf{x})^2\,dt^2 - W(\mathbf{x})^2\,d\mathbf{x}^2$ in signature $(+,-,-,-)$ with tetrad $\tilde{e}^0{}_0 = V$, $\tilde{e}^a{}_i = W\delta^a_i$, exact symbolic evaluation of the Fock--Ivanenko spin connection contraction yields
+\[
+i\tilde{e}_a^\mu \gamma^a \Gamma_\mu = i W^{-1} \gamma^i \!\left(\frac{1}{2}\partial_i \ln V + \partial_i \ln W\right).
+\]
+This general formula reproduces $+i\tfrac{3}{2}A^{-1}\gamma^i\Sigma_i$ on the isotropic conformal subclass ($V = W = A$) and evaluates on the canonical $\sigma = 1$ area-reciprocal branch ($V = A_{\rm loc}$, $W = A_{\rm loc}^{-1}$) to $-i\tfrac{1}{2}A_{\rm loc}\gamma^i\Sigma_i$, giving the exact reciprocal Dirac equation
+\[
+\left[i A_{\rm loc}^{-1}\gamma^0\partial_t + i A_{\rm loc}\gamma^i\!\left(\partial_i - \frac{1}{2}\Sigma_i\right) - m\right]\psi = 0, \qquad \Sigma_i \equiv \partial_i\ln A_{\rm loc}.
+\]
 \end{document}

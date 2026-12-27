@@ -12,6 +12,8 @@
     "conformal_dirac_three_halves_sigma_verified": true,
     "weyl_rescaling_A52_Dtilde_Am32_chi_verified": true,
     "screened_limit_omega_zero_and_flat_dirac_verified": true,
+    "static_diagonal_spin_connection_formula_verified": true,
+    "reciprocal_sigma1_dirac_minus_half_sigma_verified": true,
     "all_passed": true
   },
   "status": "PASSED",

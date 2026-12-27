@@ -6,54 +6,50 @@ class HTMLToMarkdownConverter {
     constructor() { this.output = ''; }
 
     decodeEntities(text) {
-        // Decode decimal numeric entities
-        text = text.replace(/&#(\d+);/g, (match, dec) => String.fromCodePoint(dec));
-        // Decode hexadecimal numeric entities
-        text = text.replace(/&#x([0-9a-fA-F]+);/g, (match, hex) => String.fromCodePoint(parseInt(hex, 16)));
-
-        const entities = {
-            amp: '&', lt: '<', gt: '>', nbsp: ' ',
-            mdash: '—', ndash: '–',
-            hellip: '…', ldquo: '"', rdquo: '"',
-            lsquo: '\'', rsquo: '\'',
-            copy: '©', reg: '®', trade: '™',
-            deg: '°', prime: '′', Prime: '″',
-            frac12: '½', frac14: '¼', frac34: '¾',
-            sup2: '²', sup3: '³', sup1: '¹',
-            plusmn: '±', pm: '±', minus: '−',
-            times: '×', middot: '·', bull: '•',
-            prop: '∝', approx: '≈', asymp: '≈',
-            le: '≤', ge: '≥', ne: '≠',
-            ll: '≪', rarr: '→', larr: '←', harr: '↔',
-            rArr: '⇒', lArr: '⇐',
-            ouml: 'ö', uuml: 'ü', auml: 'ä',
-            infin: '∞', isin: '∈', notin: '∉',
-            Zopf: 'ℤ', real: 'ℝ', complex: 'ℂ',
-            forall: '∀', exist: '∃',
-            sect: '§', para: '¶', dagger: '†', Dagger: '‡',
-            alpha: 'α', beta: 'β', gamma: 'γ', delta: 'δ',
-            epsilon: 'ε', zeta: 'ζ', eta: 'η', theta: 'θ',
-            iota: 'ι', kappa: 'κ', lambda: 'λ', mu: 'μ',
-            nu: 'ν', xi: 'ξ', omicron: 'ο', pi: 'π',
-            rho: 'ρ', sigmaf: 'ς', sigma: 'σ', tau: 'τ',
-            upsilon: 'υ', phi: 'φ', chi: 'χ', psi: 'ψ',
-            omega: 'ω',
-            Alpha: 'Α', Beta: 'Β', Gamma: 'Γ', Delta: 'Δ',
-            Epsilon: 'Ε', Zeta: 'Ζ', Eta: 'Η', Theta: 'Θ',
-            Iota: 'Ι', Kappa: 'Κ', Lambda: 'Λ', Mu: 'Μ',
-            Nu: 'Ν', Xi: 'Ξ', Omicron: 'Ο', Pi: 'Π',
-            Rho: 'Ρ', Sigma: 'Σ', Tau: 'Τ', Upsilon: 'Υ',
-            Phi: 'Φ', Chi: 'Χ', Psi: 'Ψ', Omega: 'Ω',
-            nabla: '∇', part: '∂', int: '∫', oint: '∮',
-            radic: '√', square: '□', hbar: 'ℏ', ell: 'ℓ',
-            perp: '⊥', cdot: '·', star: '⋆'
+        const named = {
+            amp: '&', lt: '<', gt: '>', quot: '"', apos: "'",
+            nbsp: ' ', thinsp: ' ', ensp: ' ', emsp: ' ',
+            mdash: '—', ndash: '–', minus: '−',
+            lsquo: '‘', rsquo: '’', ldquo: '“', rdquo: '”',
+            sbquo: '‚', bdquo: '„', hellip: '…', sect: '§', deg: '°',
+            bull: '•', middot: '·', dagger: '†', Dagger: '‡', permil: '‰',
+            plusmn: '±', times: '×', divide: '÷',
+            ne: '≠', le: '≤', ge: '≥', sim: '∼', approx: '≈', asymp: '≈', equiv: '≡',
+            prop: '∝', varpi: 'ϖ', gg: '≫', ll: '≪', gsim: '≳', lsim: '≲',
+            infin: '∞', radic: '√', sup1: '¹', sup2: '²', sup3: '³',
+            prime: '′', Prime: '″', sum: '∑', prod: '∏', part: '∂', nabla: '∇',
+            int: '∫', forall: '∀', exist: '∃', empty: '∅', isin: '∈', notin: '∉',
+            perp: '⊥', oplus: '⊕', otimes: '⊗', Box: '□',
+            sup: '⊃', sub: '⊂', supe: '⊇', sube: '⊆', cap: '∩', cup: '∪',
+            wedge: '∧', vee: '∨', odot: '⊙', sdot: '⋅', circ: '∘', ell: 'ℓ',
+            hbar: 'ħ', micro: 'µ', pm: '±', oint: '∮', Oscr: '𝒪',
+            rarr: '→', larr: '←', harr: '↔', rArr: '⇒', lArr: '⇐', hArr: '⇔',
+            alpha: 'α', beta: 'β', gamma: 'γ', delta: 'δ', epsilon: 'ε', zeta: 'ζ',
+            eta: 'η', theta: 'θ', iota: 'ι', kappa: 'κ', lambda: 'λ', mu: 'μ',
+            nu: 'ν', xi: 'ξ', pi: 'π', rho: 'ρ', sigma: 'σ', tau: 'τ',
+            upsilon: 'υ', phi: 'φ', chi: 'χ', psi: 'ψ', omega: 'ω',
+            Gamma: 'Γ', Delta: 'Δ', Theta: 'Θ', Lambda: 'Λ', Xi: 'Ξ',
+            Pi: 'Π', Sigma: 'Σ', Phi: 'Φ', Psi: 'Ψ', Omega: 'Ω',
+            vartheta: 'ϑ', thetasym: 'ϑ', varphi: 'ϕ',
+            aacute: 'á', Aacute: 'Á', agrave: 'à', Agrave: 'À', acirc: 'â', Acirc: 'Â', auml: 'ä', Auml: 'Ä', atilde: 'ã', Atilde: 'Ã', aring: 'å', Aring: 'Å',
+            eacute: 'é', Eacute: 'É', egrave: 'è', Egrave: 'È', ecirc: 'ê', Ecirc: 'Ê', euml: 'ë', Euml: 'Ë',
+            iacute: 'í', Iacute: 'Í', igrave: 'ì', Igrave: 'Ì', icirc: 'î', Icirc: 'Î', iuml: 'ï', Iuml: 'Ï',
+            oacute: 'ó', Oacute: 'Ó', ograve: 'ò', Ograve: 'Ò', ocirc: 'ô', Ocirc: 'Ô', ouml: 'ö', Ouml: 'Ö', otilde: 'õ', Otilde: 'Õ',
+            uacute: 'ú', Uacute: 'Ú', ugrave: 'ù', Ugrave: 'Ù', ucirc: 'û', Ucirc: 'Û', uuml: 'ü', Uuml: 'Ü',
+            yacute: 'ý', Yacute: 'Ý', yuml: 'ÿ',
+            ccedil: 'ç', Ccedil: 'Ç', ntilde: 'ñ', Ntilde: 'Ñ', nacute: 'ń', Nacute: 'Ń',
+            scaron: 'š', Scaron: 'Š', ccaron: 'č', Ccaron: 'Č', rcaron: 'ř', Rcaron: 'Ř', zcaron: 'ž', Zcaron: 'Ž',
+            oslash: 'ø', Oslash: 'Ø', aelig: 'æ', AElig: 'Æ', szlig: 'ß',
+            check: '✔', cross: '✘'
         };
-
-        text = text.replace(/&([a-zA-Z][a-zA-Z0-9]*);/g, (match, name) => {
-            return entities[name] !== undefined ? entities[name] : match;
-        });
-
-        return text;
+        return text
+            .replace(/&([a-zA-Z]+);/g, (match, name) => named[name] !== undefined ? named[name] : match)
+            .replace(/&#(\d+);/g, (match, num) => {
+                try { return String.fromCodePoint(Number(num)); } catch(e) { return match; }
+            })
+            .replace(/&#x([0-9a-fA-F]+);/g, (match, hex) => {
+                try { return String.fromCodePoint(parseInt(hex, 16)); } catch(e) { return match; }
+            });
     }
 
     cleanInlineHtml(html) {

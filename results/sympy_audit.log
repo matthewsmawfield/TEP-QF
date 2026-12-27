@@ -1,6 +1,6 @@
 ========================================================================
 TEP-QF MASTER SYMPY AUDIT (FIRST-PRINCIPLES VERIFICATION)
-Timestamp: 2026-12-15T15:18:55.767636+00:00
+Timestamp: 2026-12-27T13:34:34.344732+00:00
 ========================================================================
 
 [AUDIT 1] Phase action dimensions:
@@ -26,6 +26,8 @@ Timestamp: 2026-12-15T15:18:55.767636+00:00
   conformal_dirac_three_halves_sigma_verified: True
   weyl_rescaling_A52_Dtilde_Am32_chi_verified: True
   screened_limit_omega_zero_and_flat_dirac_verified: True
+  static_diagonal_spin_connection_formula_verified: True
+  reciprocal_sigma1_dirac_minus_half_sigma_verified: True
   all_passed: True
 
 [AUDIT 3b] Rank-1 disformal obstruction & Sherman-Morrison inverse:
@@ -33,6 +35,7 @@ Timestamp: 2026-12-15T15:18:55.767636+00:00
   offdiag_g0x_obstruction_verified: True
   sherman_morrison_inverse_verified: True
   clifford_offdiag_obstruction_verified: True
+  east_west_signature_bridge_verified: True
   all_passed: True
 
 [AUDIT 4] Spin-1/2 orientation-bundle holonomy (2*pi -> -I_2, 4*pi -> +I_2):
