@@ -208,14 +208,12 @@
                 tags: 'all'
             },
             chtml: {
-                linebreaks: { automatic: true, width: 'container' }
             },
             options: {
                 skipHtmlTags: ['script', 'noscript', 'style', 'textarea', 'pre']
             }
         };
     </script>
-    <script src="https://cdn.jsdelivr.net/npm/core-js-bundle@3/minified.js" crossorigin="anonymous"></script>
     <script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
 
     <link rel="stylesheet" href="styles/manuscript-common.css">
@@ -950,7 +948,29 @@
         }
 
     </style>
-  </head>
+      <style id="tep-equation-no-vscroll">
+    @media screen {
+        .equation, pre.equation, p.equation, .equation-box {
+            overflow-x: auto;
+            overflow-y: hidden;
+        }
+        .equation mjx-container[display="true"],
+        pre.equation mjx-container[display="true"],
+        p.equation mjx-container[display="true"],
+        .equation-box mjx-container[display="true"] {
+            overflow: visible;
+        }
+        mjx-container[display="true"] {
+            overflow-x: auto;
+            overflow-y: hidden;
+        }
+        mjx-assistive-mml {
+            max-height: 1px !important;
+            overflow: hidden !important;
+        }
+    }
+    </style>
+</head>
   <body>
     <header class="header" role="banner">
         <img src="public/image.webp" alt="TEP quantum foundations" class="header-image">
@@ -1084,15 +1104,7 @@
         window.addEventListener('beforeprint', () => { document.title = pdfTitle; });
         window.addEventListener('afterprint', () => { document.title = originalTitle; });
     </script>
-      <script>
-        document.addEventListener("DOMContentLoaded", function() {
-            if (window.MathJax && window.MathJax.typesetPromise) {
-                window.MathJax.typesetPromise().catch(function (err) {
-                    console.error('MathJax error:', err.message);
-                });
-            }
-        });
-    </script>
+      <!-- MathJax 3 startup typesets static HTML automatically -->
 
     <script>
     /* TEP-FIT-WIDE-EQUATIONS */
@@ -1139,6 +1151,13 @@
             if (mql.addEventListener) mql.addEventListener('change', fitWideEquations);
         }
     })();
+    </script>
+    <script id="tep-print-eager-imgs">
+    window.addEventListener('beforeprint', function() {
+        document.querySelectorAll('img[loading="lazy"]').forEach(function(img) {
+            img.loading = 'eager';
+        });
+    });
     </script>
 </body>
 </html>
